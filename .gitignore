@@ -1,0 +1,69 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# C++ / Build artifacts
+runtime/cpp/build/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+*.pyd
+CMakeFiles/
+CMakeCache.txt
+
+# Flutter
+.dart_tool/
+.flutter-plugins*
+build/
+coverage/
+
+# Datasets (raw datasets downloaded locally; never commit large dumps)
+ml/data/raw/
+ml/data/processed/
+ml/data/*.csv
+ml/data/*.parquet
+ml/data/*.jsonl
+ml/data/*.db
+ml/data/*.sqlite
+*.zip
+*.tar.gz
+
+# Keep reproducible split summaries and lightweight ID manifests
+!ml/data/splits/
+!ml/data/splits/*.json
+
+# Model checkpoints & exported runtime binaries (large binaries stay out of Git)
+ml/experiments/*
+!ml/experiments/*/
+ml/experiments/**/*
+!ml/experiments/**/*.json
+!ml/experiments/**/*.csv
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.onnx_data
+*.xml
+
+# Notebooks & OS
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
