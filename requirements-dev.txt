@@ -1,0 +1,4 @@
+-r requirements.txt
+jupyterlab==4.6.4
+notebook==7.6.3
+pytest==9.2.0

@@ -13,24 +13,19 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.egg-info/
+.coverage
+htmlcov/
 
-# C++ / Build artifacts
-runtime/cpp/build/
-*.o
-*.obj
-*.exe
-*.dll
-*.so
-*.dylib
-*.pyd
-CMakeFiles/
-CMakeCache.txt
+# Rust (engine/)
+engine/target/
+**/*.rs.bk
 
-# Flutter
-.dart_tool/
-.flutter-plugins*
-build/
-coverage/
+# VS Code extension (extension/)
+extension/node_modules/
+extension/out/
+extension/dist/
+extension/.vscode-test/
+*.vsix
 
 # Datasets (raw datasets downloaded locally; never commit large dumps)
 ml/data/raw/
@@ -47,19 +42,24 @@ ml/data/*.sqlite
 !ml/data/splits/
 !ml/data/splits/*.json
 
-# Model checkpoints & exported runtime binaries (large binaries stay out of Git)
+# Model checkpoints, exported binaries, and large raw profiler dumps
 ml/experiments/*
 !ml/experiments/*/
 ml/experiments/**/*
+!ml/experiments/**/
 !ml/experiments/**/*.json
 !ml/experiments/**/*.csv
+bench/results/raw/
+results/raw/
+*.nsys-rep
+*.qdrep
+*.sqlite3
 *.pt
 *.pth
 *.bin
 *.safetensors
 *.onnx
 *.onnx_data
-*.xml
 
 # Notebooks & OS
 .ipynb_checkpoints/
