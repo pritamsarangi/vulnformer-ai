@@ -10,31 +10,11 @@ from typing import Any, Callable, Optional
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from vulnformer.data.common import COMMON_SCHEMA, DATASET_REPOS, SPLITS
 from vulnformer.data.hf_utils import compute_dir_size_bytes, configure_hf_cache
 
-COMMON_SCHEMA = pa.schema(
-    [
-        ("id", pa.string()),
-        ("source_dataset", pa.string()),
-        ("source_split", pa.string()),
-        ("project", pa.string()),
-        ("commit", pa.string()),
-        ("language", pa.string()),
-        ("function_code", pa.string()),
-        ("label", pa.int8()),
-        ("cve_id", pa.string()),
-        ("date", pa.string()),
-        ("cwe_ids", pa.string()),
-    ]
-)
-
-DATASET_REPOS: dict[str, str] = {
-    "devign": "google/code_x_glue_cc_defect_detection",
-    "bigvul": "bstee615/bigvul",
-    "primevul": "starsofchance/PrimeVul",
-}
-
 _CPP_EXTENSIONS = {".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx"}
+_SHA_SIDECAR_NAME = ".revision_sha"
 
 
 def _clean_optional_str(value: Any) -> Optional[str]:
@@ -47,6 +27,30 @@ def _clean_optional_str(value: Any) -> Optional[str]:
     if not text or text.lower() in {"none", "null", "nan"}:
         return None
     return text
+
+
+def _require_non_empty_str(
+    value: Any,
+    field_name: str,
+    dataset_name: str,
+    row_id: str,
+) -> str:
+    """Require non-empty project/commit metadata so empty keys cannot silently merge."""
+    cleaned = _clean_optional_str(value)
+    if cleaned is None:
+        raise ValueError(
+            f"Missing or empty '{field_name}' in dataset '{dataset_name}' at row '{row_id}'."
+        )
+    return cleaned
+
+
+def _extract_code_preserve_bytes(value: Any) -> str:
+    """Return function code unchanged byte-for-byte for strings, mapping None to ''."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return str(value)
 
 
 def _format_cwe_ids(value: Any) -> Optional[str]:
@@ -102,7 +106,7 @@ def infer_c_cpp_language(
 
 
 def _select_parquet_splits(filenames: list[str], dataset_name: str) -> dict[str, str]:
-    """Locate train, validation, and test Parquet files from repo siblings."""
+    """Locate unambiguous train, validation, and test Parquet files from repo siblings."""
     parquets = [f for f in filenames if f.lower().endswith(".parquet")]
     selected: dict[str, str] = {}
     for split_name, tokens in (
@@ -119,7 +123,11 @@ def _select_parquet_splits(filenames: list[str], dataset_name: str) -> dict[str,
             raise FileNotFoundError(
                 f"Missing '{split_name}' parquet file for {dataset_name}. Found: {parquets}"
             )
-        selected[split_name] = sorted(matches)[0]
+        if len(matches) > 1:
+            raise ValueError(
+                f"Ambiguous '{split_name}' parquet matches for {dataset_name}: {sorted(matches)}"
+            )
+        selected[split_name] = matches[0]
     return selected
 
 
@@ -132,23 +140,59 @@ def select_bigvul_files(filenames: list[str]) -> dict[str, str]:
 
 
 def select_primevul_files(filenames: list[str]) -> dict[str, str]:
-    """Select main PrimeVul train/valid/test JSONL splits (excluding paired files)."""
+    """Select unambiguous PrimeVul train/valid/test JSONL files (excluding paired variants)."""
     targets = {
         "primevul_train.jsonl": "train",
         "primevul_valid.jsonl": "validation",
         "primevul_test.jsonl": "test",
     }
-    selected: dict[str, str] = {}
+    matches_by_base: dict[str, list[str]] = {name: [] for name in targets}
     for f in filenames:
         base = Path(f).name.lower()
         if base in targets:
-            selected[targets[base]] = f
-    missing = [name for name, split in targets.items() if split not in selected]
-    if missing:
-        raise FileNotFoundError(
-            f"Missing PrimeVul split files {missing}. Found: {filenames}"
-        )
+            matches_by_base[base].append(f)
+
+    selected: dict[str, str] = {}
+    for base, matches in matches_by_base.items():
+        if not matches:
+            raise FileNotFoundError(
+                f"Missing PrimeVul split file '{base}'. Found: {filenames}"
+            )
+        if len(matches) > 1:
+            raise ValueError(
+                f"Ambiguous matches for PrimeVul split file '{base}': {sorted(matches)}"
+            )
+        selected[targets[base]] = matches[0]
     return selected
+
+
+def _write_sha_sidecar(dataset_dir: Path, sha: str) -> None:
+    dataset_dir.mkdir(parents=True, exist_ok=True)
+    (dataset_dir / _SHA_SIDECAR_NAME).write_text(sha.strip() + "\n", encoding="utf-8")
+
+
+def _resolve_recorded_sha(
+    dataset_name: str,
+    dataset_dir: Path,
+    existing_manifest: dict[str, Any],
+) -> str:
+    """Resolve previously recorded SHA from raw sidecar or existing manifest; raise if absent."""
+    sidecar = dataset_dir / _SHA_SIDECAR_NAME
+    if sidecar.is_file():
+        sha = sidecar.read_text(encoding="utf-8").strip()
+        if sha:
+            return sha
+
+    prior_entry = existing_manifest.get("datasets", {}).get(dataset_name, {})
+    prior_sha = _clean_optional_str(prior_entry.get("revision_sha"))
+    if prior_sha:
+        _write_sha_sidecar(dataset_dir, prior_sha)
+        return prior_sha
+
+    raise RuntimeError(
+        f"Cannot run --skip-download for '{dataset_name}': no recorded revision_sha "
+        f"found in {sidecar} or prior ingestion_manifest.json."
+    )
 
 
 def download_dataset_splits(
@@ -172,6 +216,7 @@ def download_dataset_splits(
 
     dest_dir = raw_root.resolve() / dataset_name
     dest_dir.mkdir(parents=True, exist_ok=True)
+    _write_sha_sidecar(dest_dir, sha)
 
     local_files: dict[str, Path] = {}
     for split_name, remote_file in split_map.items():
@@ -229,10 +274,8 @@ def _update_stats(stats: dict[str, Any], split_name: str, rows: list[dict[str, A
         if not row["function_code"].strip():
             stats["empty_code_rows"] += 1
             split_stats["empty_code_rows"] += 1
-        if row["project"]:
-            stats["projects"].add(row["project"])
-        if row["commit"]:
-            stats["commits"].add(row["commit"])
+        stats["projects"].add(row["project"])
+        stats["commits"].add(row["commit"])
 
 
 def _finalize_stats(
@@ -261,7 +304,7 @@ def ingest_devign_files(
     output_parquet: Path,
     batch_size: int = 10_000,
 ) -> dict[str, Any]:
-    """Normalize Devign Parquet splits into COMMON_SCHEMA Parquet and return real stats."""
+    """Losslessly normalize Devign Parquet splits into COMMON_SCHEMA Parquet."""
     output_parquet.parent.mkdir(parents=True, exist_ok=True)
     stats = _new_stats_accumulator()
     raw_columns: list[str] = []
@@ -269,7 +312,7 @@ def ingest_devign_files(
     wrote_any = False
 
     with pq.ParquetWriter(output_parquet, schema=COMMON_SCHEMA, compression="zstd") as writer:
-        for split_name in ("train", "validation", "test"):
+        for split_name in SPLITS:
             if split_name not in split_files:
                 continue
             pf = pq.ParquetFile(split_files[split_name])
@@ -284,15 +327,20 @@ def ingest_devign_files(
                 for rec in records:
                     raw_id = _clean_optional_str(rec.get("id")) or str(row_offset)
                     row_offset += 1
+                    row_uid = f"devign:{split_name}:{raw_id}"
                     normalized.append(
                         {
-                            "id": f"devign:{split_name}:{raw_id}",
+                            "id": row_uid,
                             "source_dataset": "devign",
                             "source_split": split_name,
-                            "project": _clean_optional_str(rec.get("project")) or "",
-                            "commit": _clean_optional_str(rec.get("commit_id")) or "",
+                            "project": _require_non_empty_str(
+                                rec.get("project"), "project", "devign", row_uid
+                            ),
+                            "commit": _require_non_empty_str(
+                                rec.get("commit_id"), "commit_id", "devign", row_uid
+                            ),
                             "language": "c",
-                            "function_code": str(rec.get("func") or ""),
+                            "function_code": _extract_code_preserve_bytes(rec.get("func")),
                             "label": _parse_binary_label(rec.get("target")),
                             "cve_id": None,
                             "date": None,
@@ -315,7 +363,7 @@ def ingest_bigvul_files(
     output_parquet: Path,
     batch_size: int = 10_000,
 ) -> dict[str, Any]:
-    """Normalize BigVul Parquet splits (using func_before) into COMMON_SCHEMA Parquet."""
+    """Losslessly normalize BigVul Parquet splits (func_before) into COMMON_SCHEMA Parquet."""
     output_parquet.parent.mkdir(parents=True, exist_ok=True)
     stats = _new_stats_accumulator()
     raw_columns: list[str] = []
@@ -323,7 +371,7 @@ def ingest_bigvul_files(
     wrote_any = False
 
     with pq.ParquetWriter(output_parquet, schema=COMMON_SCHEMA, compression="zstd") as writer:
-        for split_name in ("train", "validation", "test"):
+        for split_name in SPLITS:
             if split_name not in split_files:
                 continue
             pf = pq.ParquetFile(split_files[split_name])
@@ -335,9 +383,7 @@ def ingest_bigvul_files(
             code_col = _find_first_column(cols, ("func_before", "func", "code"))
             label_col = _find_first_column(cols, ("vul", "target", "label"))
             if not code_col or not label_col:
-                raise KeyError(
-                    f"Could not find BigVul code/label columns in {cols}"
-                )
+                raise KeyError(f"Could not find BigVul code/label columns in {cols}")
 
             id_col = _find_first_column(cols, ("index", "id", "Unnamed: 0"))
             project_col = _find_first_column(cols, ("project",))
@@ -350,6 +396,9 @@ def ingest_bigvul_files(
             )
             cwe_col = _find_first_column(cols, ("CWE ID", "cwe_id", "cwe"))
 
+            if not project_col or not commit_col:
+                raise KeyError(f"Could not find BigVul project/commit columns in {cols}")
+
             row_offset = 0
             for batch in pf.iter_batches(batch_size=batch_size):
                 records = batch.to_pylist()
@@ -359,27 +408,22 @@ def ingest_bigvul_files(
                         _clean_optional_str(rec.get(id_col)) if id_col else None
                     ) or str(row_offset)
                     row_offset += 1
+                    row_uid = f"bigvul:{split_name}:{raw_id}"
                     file_hint = _clean_optional_str(rec.get(file_col)) if file_col else None
                     lang_hint = _clean_optional_str(rec.get(lang_col)) if lang_col else None
                     normalized.append(
                         {
-                            "id": f"bigvul:{split_name}:{raw_id}",
+                            "id": row_uid,
                             "source_dataset": "bigvul",
                             "source_split": split_name,
-                            "project": (
-                                _clean_optional_str(rec.get(project_col))
-                                if project_col
-                                else None
-                            )
-                            or "",
-                            "commit": (
-                                _clean_optional_str(rec.get(commit_col))
-                                if commit_col
-                                else None
-                            )
-                            or "",
+                            "project": _require_non_empty_str(
+                                rec.get(project_col), "project", "bigvul", row_uid
+                            ),
+                            "commit": _require_non_empty_str(
+                                rec.get(commit_col), commit_col, "bigvul", row_uid
+                            ),
                             "language": infer_c_cpp_language(file_hint, lang_hint),
-                            "function_code": str(rec.get(code_col) or ""),
+                            "function_code": _extract_code_preserve_bytes(rec.get(code_col)),
                             "label": _parse_binary_label(rec.get(label_col)),
                             "cve_id": (
                                 _clean_optional_str(rec.get(cve_col)) if cve_col else None
@@ -408,7 +452,7 @@ def ingest_primevul_files(
     output_parquet: Path,
     batch_size: int = 10_000,
 ) -> dict[str, Any]:
-    """Stream-parse PrimeVul JSONL splits into COMMON_SCHEMA Parquet and return real stats."""
+    """Stream-parse PrimeVul JSONL splits losslessly into COMMON_SCHEMA Parquet."""
     output_parquet.parent.mkdir(parents=True, exist_ok=True)
     stats = _new_stats_accumulator()
     raw_columns_set: list[str] = []
@@ -416,7 +460,7 @@ def ingest_primevul_files(
     wrote_any = False
 
     with pq.ParquetWriter(output_parquet, schema=COMMON_SCHEMA, compression="zstd") as writer:
-        for split_name in ("train", "validation", "test"):
+        for split_name in SPLITS:
             if split_name not in split_files:
                 continue
             jsonl_path = split_files[split_name]
@@ -432,21 +476,28 @@ def ingest_primevul_files(
                         raw_columns_set = [str(k) for k in rec.keys()]
                         raw_dtypes = {str(k): type(v).__name__ for k, v in rec.items()}
 
-                    raw_id = _clean_optional_str(rec.get("idx")) or _clean_optional_str(
-                        rec.get("id")
-                    ) or str(line_idx)
+                    raw_id = (
+                        _clean_optional_str(rec.get("idx"))
+                        or _clean_optional_str(rec.get("id"))
+                        or str(line_idx)
+                    )
+                    row_uid = f"primevul:{split_name}:{raw_id}"
                     label_val = rec["target"] if "target" in rec else rec.get("vul")
                     file_name = _clean_optional_str(rec.get("file_name"))
 
                     buffer.append(
                         {
-                            "id": f"primevul:{split_name}:{raw_id}",
+                            "id": row_uid,
                             "source_dataset": "primevul",
                             "source_split": split_name,
-                            "project": _clean_optional_str(rec.get("project")) or "",
-                            "commit": _clean_optional_str(rec.get("commit_id")) or "",
+                            "project": _require_non_empty_str(
+                                rec.get("project"), "project", "primevul", row_uid
+                            ),
+                            "commit": _require_non_empty_str(
+                                rec.get("commit_id"), "commit_id", "primevul", row_uid
+                            ),
                             "language": infer_c_cpp_language(file_name),
-                            "function_code": str(rec.get("func") or ""),
+                            "function_code": _extract_code_preserve_bytes(rec.get("func")),
                             "label": _parse_binary_label(label_val),
                             "cve_id": _clean_optional_str(rec.get("cve")),
                             "date": _clean_optional_str(rec.get("commit_date"))
@@ -484,7 +535,7 @@ def _discover_existing_splits(
     rel_files = [
         p.relative_to(raw_dir).as_posix()
         for p in raw_dir.rglob("*")
-        if p.is_file() and ".cache" not in p.parts
+        if p.is_file() and ".cache" not in p.parts and p.name != _SHA_SIDECAR_NAME
     ]
     split_map = selector(rel_files)
     return {split: raw_dir / rel for split, rel in split_map.items()}
@@ -504,7 +555,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--skip-download",
         action="store_true",
-        help="Use files already present under ml/data/raw/<dataset>/ without downloading.",
+        help="Use files under ml/data/raw/<dataset>/ while preserving recorded SHAs.",
     )
     parser.add_argument(
         "--batch-size",
@@ -515,12 +566,20 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(
+    argv: Optional[list[str]] = None,
+    repo_root: Optional[Path] = None,
+) -> int:
     args = parse_args(argv)
-    repo_root = Path(__file__).resolve().parents[4]
-    raw_root = repo_root / "ml" / "data" / "raw"
-    processed_root = repo_root / "ml" / "data" / "processed"
+    root = repo_root if repo_root is not None else Path(__file__).resolve().parents[4]
+    raw_root = root / "ml" / "data" / "raw"
+    processed_root = root / "ml" / "data" / "processed"
     processed_root.mkdir(parents=True, exist_ok=True)
+
+    manifest_path = processed_root / "ingestion_manifest.json"
+    existing_manifest: dict[str, Any] = {}
+    if manifest_path.is_file():
+        existing_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     selectors: dict[str, Callable[[list[str]], dict[str, str]]] = {
         "devign": select_devign_files,
@@ -535,14 +594,14 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     manifest: dict[str, Any] = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
-        "datasets": {},
+        "datasets": dict(existing_manifest.get("datasets", {})),
     }
 
     for name in args.datasets:
         repo_id = DATASET_REPOS[name]
         selector = selectors[name]
         if args.skip_download:
-            revision_sha: Optional[str] = None
+            revision_sha = _resolve_recorded_sha(name, raw_root / name, existing_manifest)
             split_files = _discover_existing_splits(raw_root / name, selector)
             remote_files = {
                 split: path.relative_to(raw_root / name).as_posix()
@@ -565,7 +624,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             "repo_id": repo_id,
             "revision_sha": revision_sha,
             "remote_files": remote_files,
-            "processed_file": out_parquet.relative_to(repo_root).as_posix(),
+            "processed_file": out_parquet.relative_to(root).as_posix(),
             "processed_bytes": out_parquet.stat().st_size,
             "stats": stats,
         }
@@ -575,7 +634,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         "processed_dir_bytes": compute_dir_size_bytes(processed_root),
     }
 
-    manifest_path = processed_root / "ingestion_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest, indent=2))
     return 0

@@ -7,11 +7,6 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SRC_ROOT = REPO_ROOT / "ml" / "src"
-if str(SRC_ROOT) not in sys.path:
-    sys.path.insert(0, str(SRC_ROOT))
-
 from vulnformer.data import hf_utils
 
 
@@ -84,7 +79,3 @@ class HfUtilsTests(unittest.TestCase):
                 raw_dir.resolve() / "smoke",
             )
             self.assertEqual(hf_utils.compute_dir_size_bytes(raw_dir), len(b"parquet-bytes"))
-
-
-if __name__ == "__main__":
-    unittest.main()

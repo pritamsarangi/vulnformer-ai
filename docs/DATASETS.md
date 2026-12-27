@@ -1,27 +1,25 @@
 # VulnFormer AI — Dataset Provenance, Verification & Policies
 
-> All row counts, split sizes, commit checks, overlap measurements, and storage figures below were measured directly from files downloaded and processed on disk by `vulnformer.data.ingest` (`2026-12-22T07:03:22Z`), `vulnformer.data.overlap` (`2026-12-22T09:40:52Z`), and commit-metadata inspection on `2026-12-22`, never copied unverified from memory or model cards.
+> Every row count, split size, commit-normalization count, date check, overlap metric, and cleaning total below was computed directly from files on disk by `vulnformer.data.ingest` (`2026-12-27T14:33:31Z`), `vulnformer.data.overlap` (`2026-12-27T14:33:44Z`), and `vulnformer.data.clean` (`2026-12-27T14:34:20Z`).
 
 ---
 
 ## 1. Storage & Reproducibility Environment
 
-- **Raw storage:** `ml/data/raw/` (gitignored; total measured size **`881,587,863` bytes**, comprising `.hf_cache` `5.51 MB`, `devign` `21.26 MB`, `bigvul` `241.25 MB`, `primevul` `572.73 MB`). Local `HF_HUB_CACHE` / `HF_DATASETS_CACHE` isolation keeps `%USERPROFILE%\.cache\huggingface\datasets` unused (`False`).
-- **Processed schema output:** `ml/data/processed/{devign,bigvul,primevul}.parquet` (gitignored; total measured size **`163,076,247` bytes**).
-- **Machine-readable audit manifests (gitignored):**
-  - `ml/data/processed/ingestion_manifest.json`
-  - `ml/data/processed/cross_dataset_overlap.json`
-- **Verified Python ingestion stack:** `Python 3.13.16`, `datasets==5.2.0`, `huggingface_hub==2.7.0`, `pyarrow==26.0.1`, `numpy==2.5.2`, `pandas==3.0.6`.
-- **Regenerate raw + processed files from repo root:**
+- **Raw storage:** `ml/data/raw/` (gitignored; **`881,587,989` bytes** total including `.revision_sha` sidecars). Local `HF_HUB_CACHE` / `HF_DATASETS_CACHE` isolation keeps `%USERPROFILE%\.cache\huggingface\datasets` unused.
+- **Lossless processed schema:** `ml/data/processed/{devign,bigvul,primevul}.parquet` (gitignored; **`163,087,839` bytes** total alongside `ingestion_manifest.json` and `cross_dataset_overlap.json`). `ingest.py` preserves `function_code` byte-for-byte, raises on empty `project`/`commit` or ambiguous split files, and preserves pinned revision SHAs on `--skip-download`.
+- **Cleaned outputs (`ml/data/clean/`):** Parquet outputs (`primevul_train_clean.parquet`, `bigvul_clean.parquet`, `primevul_validation.parquet`, `primevul_test.parquet`, `devign_eval.parquet`) are gitignored; the lightweight **`cleaning_manifest.json`** (`5,872` bytes) logs exact per-rule removal counts.
+- **Verified Python data stack:** `Python 3.13.16`, `datasets==5.2.0`, `huggingface_hub==2.7.0`, `pyarrow==26.0.1`, `numpy==2.5.2`, `pandas==3.0.6`.
+- **Regenerate all outputs from repo root (after `pip install -e . --no-build-isolation --no-deps`):**
   ```powershell
-  $env:PYTHONPATH = "ml/src"
-  python -m vulnformer.data.ingest
+  python -m vulnformer.data.ingest --skip-download
   python -m vulnformer.data.overlap
+  python -m vulnformer.data.clean
   ```
 
 ---
 
-## 2. Dataset Sources, Licenses & Row-Count Verification
+## 2. Dataset Sources, Licenses & Computed Verification
 
 ### 2.1 PrimeVul
 - **Official paper:** *"Vulnerability Detection with Code Language Models: How Far Are We?"* — https://arxiv.org/abs/2403.18624 (Ding et al.)
@@ -29,23 +27,26 @@
 - **Hugging Face source downloaded:** `starsofchance/PrimeVul` — https://huggingface.co/datasets/starsofchance/PrimeVul
 - **Pinned revision SHA:** `a30276e1bbec449c1c932f6a664b4c06942154f1`
 - **Selected files (excluding `_paired.jsonl` files):** `primevul_train.jsonl`, `primevul_valid.jsonl`, `primevul_test.jsonl`
-- **Dates verified:** `2026-12-17` and `2026-12-22`
+- **Dates verified:** `2026-12-17` and `2026-12-27`
 - **License & location:** **MIT License** (`LICENSE` file in https://github.com/DLVulDet/PrimeVul and HF repository metadata).
-- **Construction & official split design:** Merges functions from **BigVul**, **CrossVul**, **CVEfixes**, and **DiverseVul** (excluding Devign), applying `PRIMEVUL-ONEFUNC` (single-function VFC filtering) and `PRIMEVUL-NVDCHECK` (NVD CVE description verification). Splits remove exact duplicates upfront and partition chronologically (**~80% / ~10% / ~10%** by commit timeline: oldest in `train`, middle in `validation`, newest in `test`), keeping all functions from the same commit together in one split (`0` shared hashes, `0` shared commits, and `0` shared `(project, commit)` groups between `validation` and `test`).
-- **Loaded vs. official counts:**
+- **Construction & official split design:** Merges functions from **BigVul**, **CrossVul**, **CVEfixes**, and **DiverseVul** (excluding Devign), applying `PRIMEVUL-ONEFUNC` and `PRIMEVUL-NVDCHECK`. Because the ingested `date` column has **`0` non-empty rows** across all three datasets, this project relies directly on PrimeVul's official chronological split (~80% / ~10% / ~10% by commit timeline). Note that `primevul[train]` shares **`13` raw commits (`14` after normalization) with `validation`** and **`14` commits with `test`** — our cleaning purge removes all of them from `primevul_train_clean.parquet`, while `validation` and `test` themselves share `0` hashes and `0` commits.
+- **Loaded & commit-audit counts:**
 
-| Metric | Loaded Count (Disk) | `train` | `validation` (`primevul_valid`) | `test` |
+| Metric | Total Loaded | `train` | `validation` (`primevul_valid`) | `test` |
 | --- | ---: | ---: | ---: | ---: |
 | Total rows | **224,533** | 175,797 | 23,948 | 24,788 |
 | Vulnerable (`label = 1`) | **6,004** (2.674%) | 4,862 | 593 | 549 |
 | Safe (`label = 0`) | **218,529** | 170,935 | 23,355 | 24,239 |
-| Empty code rows | **0** | 0 | 0 | 0 |
-| Empty `commit` / `project` rows | **0 / 0** | 0 / 0 | 0 / 0 | 0 / 0 |
-| Unique `commit` SHAs | **6,716** | 5,363 | 694 | 686 |
-| Unique normalized hashes | **224,533** | 175,797 | 23,948 | 24,788 |
+| Empty code / `project` / `commit` | **0 / 0 / 0** | 0 | 0 | 0 |
+| Non-empty `date` rows | **0** | — | — | — |
+| Raw 40-char hex SHAs | **224,268 (99.882%)** | — | — | — |
+| Messy `commit` rows | **265** | — | — | — |
+| Unique normalized commits | **6,711** (6,716 raw) | 5,363 raw | 694 raw | 686 raw |
+| Unique normalized code hashes | **224,533** | 175,797 | 23,948 | 24,788 |
 | Conflicting-label hashes (intra) | **0** | 0 | 0 | 0 |
 
-- **Reconciliation note:** Loaded split counts (**175,797 / 23,948 / 24,788** = **224,533** total; **6,004** vulnerable; **218,529** safe across `754` projects and `6,716` commits) match **PrimeVul v0.1** exactly. The `starsofchance/PrimeVul` README summary and early preprint cite initial unrefined totals (~`235,768` / `6,968` vulnerable / `228,800` benign) prior to v0.1 metadata filtering.
+- **Messy commit breakdown (`265` rows):** `5` resolved via `>=7`-char project-scoped prefix match, `204` unresolved `>=7`-char hex abbreviations, `56` unresolvable tag-style IDs (e.g., `curl-7_50_2~32`), `0` `<7`-char hex IDs.
+- **Reconciliation note:** Loaded counts (**224,533** total; **6,004** vulnerable across `754` projects) match **PrimeVul v0.1** exactly (the HF card / early preprint cite ~`235,768` / `6,968` prior to v0.1 filtering).
 
 ---
 
@@ -54,70 +55,65 @@
 - **Official repository:** https://github.com/ZeoVan/MSR_20_Code_vulnerability_CSV_Dataset
 - **Hugging Face mirror downloaded:** `bstee615/bigvul` — https://huggingface.co/datasets/bstee615/bigvul
 - **Pinned revision SHA:** `4d8647a9b52fdd2ae42343c60fd6c7c48bbff25e`
-- **Files downloaded:**
-  - `data/train-00000-of-00001-c6410a8bb202ca06.parquet`
-  - `data/validation-00000-of-00001-d21ad392180d1f79.parquet`
-  - `data/test-00000-of-00001-d20b0e7149fa6eeb.parquet`
-- **Dates verified:** `2026-12-17` and `2026-12-22`
-- **License & location:** **MIT License** (`LICENSE` file in https://github.com/ZeoVan/MSR_20_Code_vulnerability_CSV_Dataset; `bstee615/bigvul` HF card has no standalone `LICENSE` file—verify upstream repo and constituent OSS project licenses before any commercial distribution).
-- **Code column & `func_before` vs. `func_after` audit:** Ingested `func_before` paired with label `vul`. Streaming check via `audit_bigvul_before_after()` (`2026-12-22`) verified on all `217,007` rows:
-  - `vul = 0` (`206,112` rows): **`206,112` (`100%`) `identical_exact`** (`0` differing, `0` missing `func_after`).
-  - `vul = 1` (`10,895` rows): `10,649` differ in code, `222` differ in whitespace only, `24` are `identical_exact`, `0` missing `func_after`.
-- **Loaded vs. official counts:**
+- **Files downloaded:** `train-00000-of-00001-c6410a8bb202ca06.parquet`, `validation-00000-of-00001-d21ad392180d1f79.parquet`, `test-00000-of-00001-d20b0e7149fa6eeb.parquet`
+- **Dates verified:** `2026-12-17` and `2026-12-27`
+- **License & location:** **MIT License** (`LICENSE` file in https://github.com/ZeoVan/MSR_20_Code_vulnerability_CSV_Dataset; verify constituent OSS project licenses for commercial use).
+- **`func_before` vs. `func_after` label-noise audit:**
+  - `vul = 0` (`206,112` rows): **`206,112` (`100%`) `identical_exact`**.
+  - `vul = 1` (`10,895` rows): `10,649` differ in code, while **`246` rows (`24` `identical_exact` + `222` `differ_whitespace_only`) have `func_before` identical to `func_after` after normalization** — confirmed label/commit extraction noise to keep in mind during error analysis.
+- **Loaded & commit-audit counts:**
 
-| Metric | Loaded Count (Disk) | `train` | `validation` | `test` |
+| Metric | Total Loaded | `train` | `validation` | `test` |
 | --- | ---: | ---: | ---: | ---: |
 | Total rows | **217,007** | 150,908 | 33,049 | 33,050 |
 | Vulnerable (`label = 1`) | **10,895** (5.0206%) | 8,714 | 1,155 | 1,026 |
 | Safe (`label = 0`) | **206,112** | 142,194 | 31,894 | 32,024 |
-| Empty code rows | **0** | 0 | 0 | 0 |
-| Empty `commit` / `project` rows | **0 / 0** | 0 / 0 | 0 / 0 | 0 / 0 |
-| Unique `commit` SHAs | **4,019** | 4,005 | 3,256 | 3,215 |
-| Unique normalized hashes | **163,636** | 149,270 | 31,626 | 31,651 |
+| Empty code / `project` / `commit` | **0 / 0 / 0** | 0 | 0 | 0 |
+| Non-empty `date` rows | **0** | — | — | — |
+| Raw 40-char hex SHAs | **214,625 (98.9023%)** | — | — | — |
+| Messy `commit` rows | **2,382** | — | — | — |
+| Unique normalized commits | **4,019** (4,019 raw) | 4,005 raw | 3,256 raw | 3,215 raw |
+| Unique normalized code hashes | **163,636** | 149,270 | 31,626 | 31,651 |
 
-- **Reconciliation note:** Loaded vulnerable count (`10,895` across `309` projects and `4,019` commits) closely matches `MSR_data_cleaned.csv` (`~10,900` vulnerable out of `188,636` functions; MSR 2020 paper reported `~264,919` / `11,823` pre-cleaning). However, `bstee615/bigvul` contains **`53,371` intra-dataset duplicate rows (`24.5941%`)**, **`916` conflicting label hashes**, and heavy split overlap (`24,095` hashes shared between `train` and `test`), making its upstream split invalid for evaluation.
+- **Messy commit breakdown (`2,382` rows):** `1,584` stripped `#diff-...`/`?w=1` fragments to 40-char SHAs, `219` prefix-matched `>=7`-char hex abbreviations within project, `316` unresolved `>=7`-char hex abbreviations, `263` unresolvable non-hex/tag-style IDs, `0` `<7`-char hex IDs.
+- **Reconciliation note:** Positive count (`10,895` across `309` projects) aligns with `MSR_data_cleaned.csv` (`~10,900` / `188,636`), but upstream `bstee615/bigvul` contains **`53,371` duplicates (`24.5941%`)**, **`916` intra-dataset conflict hashes**, and **`24,095` shared `train`/`test` hashes**, making its upstream split unusable as-is.
 
 ---
 
 ### 2.3 Devign (CodeXGLUE Defect-detection)
-- **Official paper & upstream repo:** *"Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks"* (Zhou et al., NeurIPS 2019), https://github.com/epicosy/devign
-- **Official benchmark repo:** https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection
-- **Hugging Face mirror downloaded:** `google/code_x_glue_cc_defect_detection` — https://huggingface.co/datasets/google/code_x_glue_cc_defect_detection
-- **Pinned revision SHA:** `69bd48c03223c2104342acd9a807caf61ac3efb8`
-- **Files downloaded:** `data/train-00000-of-00001.parquet`, `data/validation-00000-of-00001.parquet`, `data/test-00000-of-00001.parquet`
-- **Dates verified:** `2026-12-17` and `2026-12-22`
-- **License & location:** **Computational Use of Data Agreement (`C-UDA`)** for the dataset (specified in `microsoft/CodeXGLUE` `Code-Code/Defect-detection` and the `google/code_x_glue_cc_defect_detection` HF dataset card); CodeXGLUE repository scripts are under MIT (`LICENSE` in `microsoft/CodeXGLUE`).
-- **Loaded vs. official counts:**
+- **Official paper & benchmark:** Zhou et al., NeurIPS 2019 (https://github.com/epicosy/devign); CodeXGLUE https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection
+- **Hugging Face mirror downloaded:** `google/code_x_glue_cc_defect_detection` (`revision_sha`: `69bd48c03223c2104342acd9a807caf61ac3efb8`)
+- **Dates verified:** `2026-12-17` and `2026-12-27`
+- **License & location:** **Computational Use of Data Agreement (`C-UDA`)** for the dataset; MIT for CodeXGLUE scripts.
+- **Loaded & commit-audit counts (`0` empty `date`, `code`, `project`, `commit`; `100.0%` 40-char SHAs across `12,316` unique commits):**
 
-| Metric | Loaded Count (Disk) | `train` | `validation` | `test` |
+| Metric | Total Loaded | `train` | `validation` | `test` |
 | --- | ---: | ---: | ---: | ---: |
 | Total rows | **27,318** | 21,854 | 2,732 | 2,732 |
 | Vulnerable (`label = 1`) | **12,460** (45.611%) | 10,018 | 1,187 | 1,255 |
 | Safe (`label = 0`) | **14,858** | 11,836 | 1,545 | 1,477 |
-| Empty code rows | **0** | 0 | 0 | 0 |
-| Empty `commit` / `project` rows | **0 / 0** | 0 / 0 | 0 / 0 | 0 / 0 |
-| Unique `commit` SHAs | **12,316** | 10,533 | 2,025 | 2,068 |
-| Unique normalized hashes | **27,239** | 21,796 | 2,732 | 2,730 |
+| Raw 40-char hex SHAs | **27,318 (100.0%)** | — | — | — |
+| Unique normalized code hashes | **27,239** | 21,796 | 2,732 | 2,730 |
 
-- **Project composition inside Devign (external evaluation set):**
-  - `FFmpeg`: `9,769` rows (`4,788` safe, `4,981` vulnerable; `9,717` unique hashes; `5,932` unique commits)
-  - `qemu`: `17,549` rows (`10,070` safe, `7,479` vulnerable; `17,522` unique hashes; `6,384` unique commits)
-  - Cross-project overlap inside Devign (`FFmpeg` vs `qemu`): **`0` shared hashes** and **`0` shared commits**.
-- **Reconciliation note:** Loaded splits (`21,854` / `2,732` / `2,732`, `27,318` total across `2` projects and `12,316` commits) match `microsoft/CodeXGLUE` Defect-detection **100% exactly**. Overlap analysis found `79` intra-dataset duplicate rows (`0.2892%`), `76` conflicting label hashes, and small upstream split overlap (`train_vs_validation=8`, `train_vs_test=10`, `validation_vs_test=1`). Devign shares `2` commits / `(project, commit)` pairs with PrimeVul's official `validation`/`test` sets.
+- **Project composition & why Devign is NOT strictly project-external:**
+  - `FFmpeg` (`9,769` rows: `4,788` safe, `4,981` vuln, `9,717` unique hashes, `5,932` commits) and `qemu` (`17,549` rows: `10,070` safe, `7,479` vuln, `17,522` unique hashes, `6,384` commits); **`0` shared hashes and `0` shared commits** between `FFmpeg` and `qemu`.
+  - **Shared projects across training corpora:** Both `FFmpeg` and `qemu` appear heavily in BigVul (`2,302` `FFmpeg`, `3,664` `qemu` across raw splits; `1,191` `FFmpeg` and `1,287` `qemu` remaining in `bigvul_clean.parquet`) and PrimeVul (`2,221` `FFmpeg` + `5,078` `qemu`/`qemu-kvm` in raw `train`; `1,461` `FFmpeg` and `3,258` `qemu` remaining in `primevul_train_clean.parquet`). Therefore Devign MUST be reported in **two evaluation variants**:
+    1. **Standard Devign cross-dataset eval:** Evaluated after training on cleaned training pools (hash- and commit-purged against Devign, preserving other functions from `FFmpeg`/`qemu`).
+    2. **Strict project-external Devign eval:** Evaluated after excluding all `FFmpeg` and `qemu` rows from training (`167,504` rows in `primevul_train_clean`, `154,942` rows in `bigvul_clean`).
+- **Overlap note:** Devign has `79` duplicate rows (`0.2892%`), `76` internal conflict hashes, `8 / 10 / 1` intra-split overlaps, and shares `32` hashes + `2` commits with PrimeVul `validation`/`test`.
 
 ---
 
 ### 2.4 CVEfixes (Deferred)
-- **Official repository:** https://github.com/secureIT-project/CVEfixes (Zenodo archive `~12.7 GB` `.zip`; HF mirrors up to `~59.1 GB`).
-- **Status:** Intentionally **deferred** in Phase 1 until baseline training, ONNX export, and Rust inference work end-to-end on PrimeVul + BigVul + Devign.
+- https://github.com/secureIT-project/CVEfixes (~`12.7 GB` `.zip` / `59.1 GB` HF) remains deferred until end-to-end training, ONNX export, and Rust inference run cleanly on PrimeVul + BigVul + Devign.
 
 ---
 
-## 3. Measured Overlap & Lower-Bound Contamination Audit (`2026-12-22`)
+## 3. Measured Overlap & Lower-Bound Audit (`2026-12-27`)
 
 Normalization: `whitespace_collapse_sha256` (`" ".join(code.split())` -> SHA-256).
 
-> **Lower-Bound Caveat:** Exact whitespace-normalized hashing and exact-hash purging detect identical or whitespace-reformatted functions only. They miss near-duplicates such as renamed variables, minor edits, and vulnerable/fixed siblings from the same commit (such as PrimeVul paired functions). Therefore, all counts below—and exact-hash purging itself—are a **strict lower bound on contamination**, which is why Task 2 also purges matching `commit` IDs and `(project, commit)` groups.
+> **Lower-Bound Caveat:** Exact whitespace-normalized hashing and exact-hash purging detect identical or reformatted functions only; they miss variable renames, small edits, and paired commit fixes. Counts below and exact-hash purging are a **strict lower bound on contamination**, reinforced by project-scoped normalized commit purging. Also note major class imbalance (`2.674%` PrimeVul vs. `45.611%` Devign) and length differences across datasets — use **PR-AUC** as primary metric and check label rates by function-length bucket during EDA.
 
 ### 3.1 Within-Dataset Hygiene
 
@@ -127,58 +123,46 @@ Normalization: `whitespace_collapse_sha256` (`" ".join(code.split())` -> SHA-256
 | `bigvul` | 217,007 | 163,636 | 53,371 (24.5941%) | 916 | 23,975 | 24,095 | 2,933 |
 | `primevul` | 224,533 | 224,533 | 0 (0.0%) | 0 | 0 | 0 | 0 |
 
-*Note: Within PrimeVul, `validation` and `test` also have **`0` shared commits** and **`0` shared `(project, commit)` groups**.*
-
 ### 3.2 Cross-Dataset Pairwise Overlap & Global Union
 
-- **Combined rows across all 3 datasets:** `468,858`
-- **Unique normalized hashes (union):** `335,217`
-- **Shared across all 3 datasets:** `280` unique hashes
+- **Combined rows across all 3 datasets:** `468,858` | **Union unique hashes:** `335,217` | **Shared across all 3:** `280`
+- **Union conflicting-label hashes:** `1,107` across training pools (`primevul[train] ∪ bigvul`); `1,450` across all 3 datasets.
 
-| Pair (`A vs B`) | Shared Unique Hashes | Rows in `A` matching `B` | Rows in `B` matching `A` | Agreed `0` | Agreed `1` | Disagreed (`0` vs `1`) | Intra-Dataset Ambiguous | Cross-Leakage Example (`train -> test`) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `devign vs bigvul` | 330 | 332 (1.2153%) | 450 (0.2074%) | 134 | 19 | 168 | 9 | `devign[train] ∩ bigvul[test]=61`, `bigvul[train] ∩ devign[test]=42` |
-| `devign vs primevul` | 458 | 460 (1.6839%) | 458 (0.2040%) | 198 | 34 | 224 | 2 | `devign[train] ∩ primevul[test]=13`, `primevul[train] ∩ devign[test]=59` |
-| `bigvul vs primevul` | 79,683 | 106,883 (49.2532%) | 79,683 (35.4883%) | 77,233 | 1,814 | 215 | 421 | `bigvul[train] ∩ primevul[test]=798`, `primevul[train] ∩ bigvul[test]=15,708` |
+| Pair (`A vs B`) | Shared Hashes | Rows `A ∈ B` | Rows `B ∈ A` | Agreed `0` | Agreed `1` | Disagreed (`0` vs `1`) | Intra-Dataset Ambiguous | Union Conflicts (`mask_a \| mask_b == 3`) | Key `train -> test` Leak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `devign vs bigvul` | 330 | 332 (1.2153%) | 450 (0.2074%) | 134 | 19 | 168 | 9 | **177** | `devign[train] ∩ bigvul[test]=61`, `bigvul[train] ∩ devign[test]=42` |
+| `devign vs primevul` | 458 | 460 (1.6839%) | 458 (0.2040%) | 198 | 34 | 224 | 2 | **226** | `devign[train] ∩ primevul[test]=13`, `primevul[train] ∩ devign[test]=59` |
+| `bigvul vs primevul` | 79,683 | 106,883 (49.2532%) | 79,683 (35.4883%) | 77,233 | 1,814 | 215 | 421 | **636** | `bigvul[train] ∩ primevul[test]=798`, `primevul[train] ∩ bigvul[test]=15,708` |
 
 ---
 
-## 4. Locked Cleaning & Splitting Policies (Decided `2026-12-22`, Pre-Experiment)
+## 4. Locked Cleaning Policies & Computed Cleaning Results (`2026-12-22` Lock, `2026-12-27` Verified)
 
-> **Pre-registration statement:** Both policies below were decided and recorded on **`2026-12-22` before any model training, tuning, or model evaluation results existed**. Exact-hash purging is a **lower bound** on contamination and is reinforced by commit-ID and `(project, commit)` purging.
+> **Pre-registration statement:** Both policies below were decided on **`2026-12-22` before any model training, tuning, or evaluation results existed** and verified by `clean.py` on `2026-12-27`.
 
 ### Policy 1 — Conflicting Labels
-1. **Within each training pool:** Drop every row whose normalized-code hash appears with both `0` and `1` labels inside that dataset (e.g., all `2,307` rows across BigVul's `916` conflicting hashes).
-2. **Across datasets (no PrimeVul precedence):** Also drop from all training pools any normalized hash that has disagreeing labels across datasets (any hash whose observed label set across datasets contains both `0` and `1`).
-3. **Evaluation immutability & reporting:** Do **not** modify PrimeVul's official `validation` (`23,948`) or `test` (`24,788`) rows—only report their internal conflict counts (`0` in `validation`, `0` in `test`; similarly report Devign's `76` internal conflict hashes when used as an external test set).
-4. **Mandatory accounting:** Count and log exact unique hashes and rows removed per dataset/rule (`splits.py` output manifest). Measured `2026-12-22` preview impact against both training pools is small: `794 / 175,797` conflict rows in `primevul[train]`, `2,785 / 217,007` conflict rows in `bigvul_all`.
+- Drop every row in all training pools whose normalized hash has `{0, 1}` within its dataset OR `{0, 1}` across the union of datasets (no PrimeVul precedence). Leave PrimeVul `validation` and `test` completely untouched (`0` conflicts in both).
 
 ### Policy 2 — Evaluation Isolation & Leak-Free Splits
-1. **Primary benchmark & external test role:**
-   - **PrimeVul `validation` (`23,948`) and `test` (`24,788`)** form the untouched primary benchmark.
-   - **Devign (`27,318`)** is strictly an **external test set only**, never used as a training source for primary models.
-2. **Training-pool purge rules (hash + commit + `(project, commit)`):**
-   - Because all three datasets have `100%` populated 40-char `commit` SHAs (`0` empty commits/projects), purge from every training pool (`primevul[train]`, `bigvul`) **any row** whose:
-     - normalized-code hash matches *any* row in `primevul[validation]`, `primevul[test]`, or `devign`, **OR**
-     - `commit` ID or `(project, commit)` group matches *any* row in `primevul[validation]`, `primevul[test]`, or `devign`.
-   - Measured `2026-12-22` total union removal preview (conflicts + eval hash + eval commit):
-     - `primevul[train]`: **`3,573 / 175,797` rows (`2.0325%`)** removed -> **`172,224` (`97.9675%`)** remaining.
-     - `bigvul_all` (before intra-BigVul dedup): **`9,342 / 217,007` rows (`4.3049%`)** removed -> **`207,665` (`95.6951%`)** remaining before intra-dataset deduplication.
-3. **Validation vs. test cross-check & immutable manifest:**
-   - Task 2 explicitly checks and logs overlap between `validation` and `test` themselves (`primevul[validation]` vs `primevul[test]` = `0` hashes, `0` commits, `0` `(project, commit)`; `primevul[val/test]` vs `devign` = `2` shared commits + `458` total Devign–PrimeVul hashes).
-   - Task 2 persists the exact validation/test normalized-code hash manifests with a cryptographic checksum and adds an automated test that fails if those manifests ever change.
+- Keep PrimeVul `validation` (`23,948`) and `test` (`24,788`) untouched as primary benchmark, and keep Devign (`27,318`) strictly external (reported both standard and with `FFmpeg`/`qemu` removed from training).
+- Purge from every training pool any row whose normalized hash, normalized `commit`, OR `(project, normalized_commit)` matches any row in `primevul[validation]`, `primevul[test]`, or `devign`.
+- Deduplicate within cleaned training pools by normalized hash (`bigvul_clean`). Task 2 will also save the checksummed validation/test hash manifests with an immutability test.
+
+### Computed Cleaning Waterfall (`ml/data/clean/cleaning_manifest.json`)
+
+| Output File | Input Rows | Intra Conflict Drop | Cross Union Conflict Drop | Eval Hash Drop | Eval Commit/PC Drop | Within-Pool Dup Drop | Total Removed | Kept Rows | Positive Rate | Clean Without `FFmpeg`/`qemu` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `primevul_train_clean.parquet` | 175,797 | 0 | 794 | 211 | 2,569 | 0 | **3,574 (2.033%)** | **172,223** | 2.5902% (4,461 pos) | **167,504** |
+| `bigvul_clean.parquet` | 217,007 | 2,307 | 478 | 3,643 | 2,986 | 50,173 | **59,587 (27.4586%)** | **157,420** | 5.0521% (7,953 pos) | **154,942** |
+
+Post-clean verification confirmed **`0` leaked eval hashes**, **`0` leaked eval commits**, and **`0` internal label conflicts** in both cleaned training files.
 
 ---
 
 ## 5. Secondary Experiment Plan: Cross-Project Generalization (`FFmpeg` ↔ `qemu` on Devign)
 
-> **Clearly Labelled Secondary Experiment (Separate from Primary Benchmark):** This experiment evaluates zero-shot cross-repository generalization between Devign's two projects only (`FFmpeg` and `qemu`). Results must **never** be merged with or used to tune hyperparameters for the primary PrimeVul + Devign-external benchmark.
+> **Clearly Labelled Secondary Experiment:** Evaluates zero-shot cross-repository transfer between Devign's two projects using **Devign rows only** (never training on PrimeVul/BigVul and never tuning primary benchmark settings on Devign).
 
-- **Verified Data Structure (`2026-12-22`):**
-  - `FFmpeg`: `9,769` rows (`4,788` safe, `4,981` vuln), `9,717` unique hashes, `5,932` unique commits.
-  - `qemu`: `17,549` rows (`10,070` safe, `7,479` vuln), `17,522` unique hashes, `6,384` unique commits.
-  - Overlap between `FFmpeg` and `qemu`: **`0` shared normalized hashes**, **`0` shared commits**.
-- **Two Bidirectional Runs:**
-  1. **`FFmpeg -> qemu`:** Deduplicate & drop intra-project conflicting-label hashes inside `FFmpeg`; split `FFmpeg` by `commit` group into train/validation (~85%/15%); evaluate zero-shot on cleaned `qemu` (and report raw vs. dedup `qemu`).
-  2. **`qemu -> FFmpeg`:** Symmetric setup training/validating on commit-grouped deduplicated `qemu` and testing on cleaned `FFmpeg`.
-- **Mandatory Limitation Note (2 Groups Only):** Devign contains **only `N = 2` project groups** (`FFmpeg` and `qemu`) with an artificially balanced positive rate (`~45.6%` overall vs. `2.67%` in PrimeVul). Cross-project performance between two repositories measures distribution sensitivity across those two codebases rather than general cross-project generalization across C/C++ ecosystems.
+- **`FFmpeg -> qemu`:** Deduplicate & drop intra-project conflicting hashes inside Devign `FFmpeg` (`9,769` raw -> `9,717` unique hashes), split `FFmpeg` by `commit` group (~85%/15% train/val), test on Devign `qemu` (`17,549` raw; report raw + dedup).
+- **`qemu -> FFmpeg`:** Symmetric direction training on commit-grouped deduplicated Devign `qemu` and testing on Devign `FFmpeg`.
+- **Methodological Limit:** Contains only **`N = 2` project groups** with ~45.6% class balance vs. 2.67% in PrimeVul; high-variance domain-shift diagnostic only.
