@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-import hashlib
 from itertools import combinations
 import json
 from pathlib import Path
@@ -11,23 +10,12 @@ from typing import Any, Optional
 
 import pyarrow.parquet as pq
 
-DEFAULT_DATASETS = ("devign", "bigvul", "primevul")
-SPLITS = ("train", "validation", "test")
-
-
-def normalize_code(code: Optional[str]) -> str:
-    """Collapse all whitespace runs into single ASCII spaces for canonical matching."""
-    if code is None:
-        return ""
-    return " ".join(str(code).split())
-
-
-def hash_normalized_code(code: Optional[str]) -> Optional[str]:
-    """Return SHA-256 hex digest of normalized code, or None when empty."""
-    normalized = normalize_code(code)
-    if not normalized:
-        return None
-    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+from vulnformer.data.common import (
+    DEFAULT_DATASETS,
+    SPLITS,
+    hash_normalized_code,
+    normalize_code,
+)
 
 
 @dataclass
@@ -77,7 +65,7 @@ def collect_dataset_hashes(
                     f"Unexpected split name {split_name!r} in '{dataset_name}'. "
                     f"Expected one of {SPLITS}; fix the ingestion mapping."
                 )
-            index.split_rows[split_name] = index.split_rows.get(split_name, 0) + 1
+            index.split_rows[split_name] += 1
 
             label = int(label_raw) if label_raw is not None else -1
             if label not in (0, 1):
@@ -92,7 +80,7 @@ def collect_dataset_hashes(
 
             index.non_empty_rows += 1
             index.all_hashes.add(digest)
-            index.split_hashes.setdefault(split_name, set()).add(digest)
+            index.split_hashes[split_name].add(digest)
             index.hash_row_counts[digest] = index.hash_row_counts.get(digest, 0) + 1
             bit = 2 if label == 1 else 1
             index.label_masks[digest] = index.label_masks.get(digest, 0) | bit
@@ -112,17 +100,15 @@ def _summarize_within_dataset(index: DatasetHashIndex) -> dict[str, Any]:
 
     splits_summary = {
         split: {
-            "rows": index.split_rows.get(split, 0),
-            "unique_hashes": len(index.split_hashes.get(split, set())),
+            "rows": index.split_rows[split],
+            "unique_hashes": len(index.split_hashes[split]),
         }
-        for split in sorted(index.split_rows.keys())
-        if index.split_rows.get(split, 0) > 0 or split in SPLITS
+        for split in SPLITS
     }
 
     split_overlap = {
         f"{split_a}_vs_{split_b}": len(
-            index.split_hashes.get(split_a, set())
-            & index.split_hashes.get(split_b, set())
+            index.split_hashes[split_a] & index.split_hashes[split_b]
         )
         for split_a, split_b in combinations(SPLITS, 2)
     }
@@ -141,7 +127,7 @@ def _summarize_within_dataset(index: DatasetHashIndex) -> dict[str, Any]:
 
 
 def _compare_pair(idx_a: DatasetHashIndex, idx_b: DatasetHashIndex) -> dict[str, Any]:
-    """Compute exact hash intersection, row exposure, label agreement, and split matrix."""
+    """Compute exact hash intersection, row exposure, union label conflicts, and split matrix."""
     shared_hashes = idx_a.all_hashes & idx_b.all_hashes
     rows_a_matching_b = sum(idx_a.hash_row_counts[h] for h in shared_hashes)
     rows_b_matching_a = sum(idx_b.hash_row_counts[h] for h in shared_hashes)
@@ -150,9 +136,12 @@ def _compare_pair(idx_a: DatasetHashIndex, idx_b: DatasetHashIndex) -> dict[str,
     agreed_1 = 0
     disagreed_opposite = 0
     ambiguous_within_either = 0
+    union_conflicting = 0
     for digest in shared_hashes:
         mask_a = idx_a.label_masks[digest]
         mask_b = idx_b.label_masks[digest]
+        if (mask_a | mask_b) == 3:
+            union_conflicting += 1
         if mask_a == 1 and mask_b == 1:
             agreed_0 += 1
         elif mask_a == 2 and mask_b == 2:
@@ -164,10 +153,7 @@ def _compare_pair(idx_a: DatasetHashIndex, idx_b: DatasetHashIndex) -> dict[str,
 
     split_matrix = {
         split_a: {
-            split_b: len(
-                idx_a.split_hashes.get(split_a, set())
-                & idx_b.split_hashes.get(split_b, set())
-            )
+            split_b: len(idx_a.split_hashes[split_a] & idx_b.split_hashes[split_b])
             for split_b in SPLITS
         }
         for split_a in SPLITS
@@ -186,6 +172,7 @@ def _compare_pair(idx_a: DatasetHashIndex, idx_b: DatasetHashIndex) -> dict[str,
             "agreed_label_1": agreed_1,
             "disagreed_opposite_labels": disagreed_opposite,
             "ambiguous_multi_label_within_dataset": ambiguous_within_either,
+            "union_conflicting_labels": union_conflicting,
         },
         "split_overlap_unique_hashes": split_matrix,
     }
@@ -247,6 +234,7 @@ def audit_bigvul_before_after(
             "rows": 0,
             "identical_exact": 0,
             "differ_whitespace_only": 0,
+            "identical_after_normalization": 0,
             "differ_code": 0,
             "missing_func_after": 0,
         }
@@ -285,8 +273,10 @@ def audit_bigvul_before_after(
                 after_str = str(after_raw)
                 if before_str == after_str:
                     bucket["identical_exact"] += 1
+                    bucket["identical_after_normalization"] += 1
                 elif normalize_code(before_str) == normalize_code(after_str):
                     bucket["differ_whitespace_only"] += 1
+                    bucket["identical_after_normalization"] += 1
                 else:
                     bucket["differ_code"] += 1
 
@@ -325,11 +315,14 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(
+    argv: Optional[list[str]] = None,
+    repo_root: Optional[Path] = None,
+) -> int:
     args = parse_args(argv)
-    repo_root = Path(__file__).resolve().parents[4]
-    processed_root = repo_root / "ml" / "data" / "processed"
-    raw_bigvul_dir = repo_root / "ml" / "data" / "raw" / "bigvul"
+    root = repo_root if repo_root is not None else Path(__file__).resolve().parents[4]
+    processed_root = root / "ml" / "data" / "processed"
+    raw_bigvul_dir = root / "ml" / "data" / "raw" / "bigvul"
 
     dataset_parquets = {
         name: processed_root / f"{name}.parquet" for name in args.datasets

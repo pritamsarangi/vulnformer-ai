@@ -1,20 +1,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 import unittest
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-SRC_ROOT = REPO_ROOT / "ml" / "src"
-if str(SRC_ROOT) not in sys.path:
-    sys.path.insert(0, str(SRC_ROOT))
-
-from vulnformer.data.ingest import COMMON_SCHEMA
 from vulnformer.data import overlap
+from vulnformer.data.common import COMMON_SCHEMA
 
 
 def _write_processed_parquet(path: Path, rows: list[dict[str, object]]) -> None:
@@ -24,7 +18,7 @@ def _write_processed_parquet(path: Path, rows: list[dict[str, object]]) -> None:
             "source_dataset": str(row["source_dataset"]),
             "source_split": str(row["source_split"]),
             "project": str(row.get("project", "proj")),
-            "commit": str(row.get("commit", "abc")),
+            "commit": str(row.get("commit", "a" * 40)),
             "language": "c",
             "function_code": str(row["function_code"]),
             "label": int(row["label"]),
@@ -100,7 +94,7 @@ class OverlapTests(unittest.TestCase):
                 1,
             )
 
-    def test_pairwise_overlap_row_exposure_split_matrix_and_three_way(self) -> None:
+    def test_pairwise_overlap_row_exposure_split_matrix_and_union_conflicts(self) -> None:
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             p_devign = root / "devign.parquet"
@@ -109,6 +103,7 @@ class OverlapTests(unittest.TestCase):
 
             shared_all = "void copy(char *d, char *s) { strcpy(d, s); }"
             shared_bp = "int check(int n) { return n > 0; }"
+            ambig_bv = "void ambig() { x++; }"
 
             _write_processed_parquet(
                 p_devign,
@@ -148,6 +143,18 @@ class OverlapTests(unittest.TestCase):
                         "function_code": "int\tcheck(int n)\n{\nreturn n > 0;\n}",
                         "label": 0,
                     },
+                    {
+                        "source_dataset": "bigvul",
+                        "source_split": "train",
+                        "function_code": ambig_bv,
+                        "label": 0,
+                    },
+                    {
+                        "source_dataset": "bigvul",
+                        "source_split": "train",
+                        "function_code": ambig_bv,
+                        "label": 1,
+                    },
                 ],
             )
             _write_processed_parquet(
@@ -165,6 +172,12 @@ class OverlapTests(unittest.TestCase):
                         "function_code": shared_bp,
                         "label": 0,
                     },
+                    {
+                        "source_dataset": "primevul",
+                        "source_split": "train",
+                        "function_code": ambig_bv,
+                        "label": 1,
+                    },
                 ],
             )
 
@@ -176,14 +189,15 @@ class OverlapTests(unittest.TestCase):
                 }
             )
             bp = report["pairwise"]["bigvul_vs_primevul"]
-            self.assertEqual(bp["shared_unique_hashes"], 2)
-            self.assertEqual(bp["rows_in_bigvul_matching_primevul"], 3)
-            self.assertEqual(bp["rows_in_primevul_matching_bigvul"], 2)
-            self.assertEqual(bp["label_breakdown_on_shared_hashes"]["agreed_label_0"], 1)
-            self.assertEqual(
-                bp["label_breakdown_on_shared_hashes"]["disagreed_opposite_labels"],
-                1,
-            )
+            self.assertEqual(bp["shared_unique_hashes"], 3)
+            self.assertEqual(bp["rows_in_bigvul_matching_primevul"], 5)
+            self.assertEqual(bp["rows_in_primevul_matching_bigvul"], 3)
+            lbl = bp["label_breakdown_on_shared_hashes"]
+            self.assertEqual(lbl["agreed_label_0"], 1)
+            self.assertEqual(lbl["disagreed_opposite_labels"], 1)
+            self.assertEqual(lbl["ambiguous_multi_label_within_dataset"], 1)
+            # Union catches both opposite disagreements AND intra-dataset ambiguous shared hashes
+            self.assertEqual(lbl["union_conflicting_labels"], 2)
             self.assertEqual(bp["split_overlap_unique_hashes"]["train"]["test"], 2)
             self.assertEqual(bp["split_overlap_unique_hashes"]["validation"]["test"], 1)
             self.assertEqual(
@@ -231,8 +245,10 @@ class OverlapTests(unittest.TestCase):
             self.assertTrue(audit["available"])
             self.assertEqual(audit["by_vul_label"]["vul_0"]["identical_exact"], 1)
             self.assertEqual(audit["by_vul_label"]["vul_0"]["differ_whitespace_only"], 1)
+            self.assertEqual(audit["by_vul_label"]["vul_0"]["identical_after_normalization"], 2)
             self.assertEqual(audit["by_vul_label"]["vul_0"]["missing_func_after"], 1)
             self.assertEqual(audit["by_vul_label"]["vul_1"]["differ_code"], 1)
+            self.assertEqual(audit["by_vul_label"]["vul_1"]["identical_after_normalization"], 0)
 
     def test_unknown_split_name_raises(self) -> None:
         with TemporaryDirectory() as tmp:
