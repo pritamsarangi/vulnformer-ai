@@ -20,6 +20,8 @@ DEFAULT_PACKAGES: tuple[str, ...] = (
     "scikit-learn",
     "transformers",
     "datasets",
+    "huggingface_hub",
+    "pyarrow",
     "peft",
     "onnx",
     "onnxruntime",
@@ -27,7 +29,8 @@ DEFAULT_PACKAGES: tuple[str, ...] = (
     "captum",
     "pyyaml",
     "pytest",
-    "jupyter",
+    "jupyterlab",
+    "notebook",
 )
 
 
@@ -45,23 +48,8 @@ class _MemoryStatusEx(ctypes.Structure):
     ]
 
 
-def get_git_commit(repo_root: Path) -> Optional[str]:
-    """Return short git commit hash via git CLI or .git/HEAD fallback."""
-    git_exe = shutil.which("git")
-    if git_exe:
-        try:
-            proc = subprocess.run(
-                [git_exe, "-C", str(repo_root), "rev-parse", "--short", "HEAD"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if proc.returncode == 0 and proc.stdout.strip():
-                return proc.stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            pass
-
+def _read_git_head_fallback(repo_root: Path) -> Optional[str]:
+    """Read full commit SHA from .git/HEAD, loose refs, or packed-refs."""
     git_dir = repo_root / ".git"
     head_file = git_dir / "HEAD"
     if not head_file.is_file():
@@ -76,19 +64,57 @@ def get_git_commit(repo_root: Path) -> Optional[str]:
         ref_file = git_dir / Path(ref_rel)
         if ref_file.is_file():
             sha = ref_file.read_text(encoding="utf-8").strip()
-            return sha[:7] if sha else None
+            return sha or None
 
         packed_refs = git_dir / "packed-refs"
         if packed_refs.is_file():
             for line in packed_refs.read_text(encoding="utf-8").splitlines():
-                if line.startswith("#") or line.startswith("^"):
+                if not line or line.startswith("#") or line.startswith("^"):
                     continue
                 parts = line.split()
                 if len(parts) == 2 and parts[1] == ref_rel:
-                    return parts[0][:7]
+                    return parts[0]
         return None
 
-    return head_text[:7]
+    return head_text
+
+
+def get_git_state(repo_root: Path) -> tuple[Optional[str], Optional[bool]]:
+    """Return (full_40char_sha, git_dirty); git_dirty is None if only .git/HEAD is readable."""
+    git_exe = shutil.which("git")
+    if git_exe:
+        try:
+            rev_proc = subprocess.run(
+                [git_exe, "-C", str(repo_root), "rev-parse", "HEAD"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            if rev_proc.returncode == 0 and rev_proc.stdout.strip():
+                sha = rev_proc.stdout.strip()
+                status_proc = subprocess.run(
+                    [git_exe, "-C", str(repo_root), "status", "--porcelain"],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                dirty: Optional[bool] = (
+                    bool(status_proc.stdout.strip())
+                    if status_proc.returncode == 0
+                    else None
+                )
+                return sha, dirty
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    return _read_git_head_fallback(repo_root), None
+
+
+def get_git_commit(repo_root: Path) -> Optional[str]:
+    """Return full git commit SHA via git CLI or .git/HEAD fallback."""
+    return get_git_state(repo_root)[0]
 
 
 def get_cpu_model() -> str:
@@ -184,12 +210,25 @@ def get_nvidia_smi_gpus() -> Optional[list[dict[str, Any]]]:
 
 
 def get_pytorch_info() -> dict[str, Any]:
-    """Inspect PyTorch and CUDA availability without crashing if torch is absent."""
+    """Inspect PyTorch and CUDA availability without crashing if torch is absent or broken."""
     try:
         import torch
-    except ImportError:
+    except ModuleNotFoundError:
         return {
+            "status": "not_installed",
             "installed": False,
+            "error": None,
+            "version": None,
+            "cuda_built_version": None,
+            "cuda_available": False,
+            "device_count": 0,
+            "devices": [],
+        }
+    except Exception as exc:
+        return {
+            "status": "broken",
+            "installed": False,
+            "error": f"{type(exc).__name__}: {exc}",
             "version": None,
             "cuda_built_version": None,
             "cuda_available": False,
@@ -197,24 +236,38 @@ def get_pytorch_info() -> dict[str, Any]:
             "devices": [],
         }
 
-    cuda_available = bool(torch.cuda.is_available())
-    devices: list[dict[str, Any]] = []
-    device_count = int(torch.cuda.device_count()) if cuda_available else 0
+    try:
+        cuda_available = bool(torch.cuda.is_available())
+        devices: list[dict[str, Any]] = []
+        device_count = int(torch.cuda.device_count()) if cuda_available else 0
 
-    for idx in range(device_count):
-        props = torch.cuda.get_device_properties(idx)
-        total_memory = getattr(props, "total_memory", None)
-        vram_mib = round(total_memory / (1024**2)) if total_memory is not None else None
-        devices.append(
-            {
-                "index": idx,
-                "name": torch.cuda.get_device_name(idx),
-                "vram_total_mib": vram_mib,
-            }
-        )
+        for idx in range(device_count):
+            props = torch.cuda.get_device_properties(idx)
+            total_memory = getattr(props, "total_memory", None)
+            vram_mib = round(total_memory / (1024**2)) if total_memory is not None else None
+            devices.append(
+                {
+                    "index": idx,
+                    "name": torch.cuda.get_device_name(idx),
+                    "vram_total_mib": vram_mib,
+                }
+            )
+    except Exception as exc:
+        return {
+            "status": "broken",
+            "installed": True,
+            "error": f"{type(exc).__name__}: {exc}",
+            "version": str(getattr(torch, "__version__", "")),
+            "cuda_built_version": getattr(getattr(torch, "version", None), "cuda", None),
+            "cuda_available": False,
+            "device_count": 0,
+            "devices": [],
+        }
 
     return {
+        "status": "ok",
         "installed": True,
+        "error": None,
         "version": str(torch.__version__),
         "cuda_built_version": getattr(torch.version, "cuda", None),
         "cuda_available": cuda_available,
@@ -240,9 +293,11 @@ def collect_env_info(
 ) -> dict[str, Any]:
     """Collect a portable, path-free snapshot of hardware and software versions."""
     root = repo_root if repo_root is not None else Path(__file__).resolve().parents[1]
+    git_commit, git_dirty = get_git_state(root)
     return {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "git_commit": get_git_commit(root),
+        "git_commit": git_commit,
+        "git_dirty": git_dirty,
         "os": {
             "system": platform.system(),
             "release": platform.release(),

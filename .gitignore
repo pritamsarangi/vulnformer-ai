@@ -27,20 +27,25 @@ extension/dist/
 extension/.vscode-test/
 *.vsix
 
-# Datasets (raw datasets downloaded locally; never commit large dumps)
-ml/data/raw/
-ml/data/processed/
-ml/data/*.csv
-ml/data/*.parquet
-ml/data/*.jsonl
-ml/data/*.db
-ml/data/*.sqlite
+# Datasets (ignore all ml/data/* contents by default; allow lightweight manifests only)
+ml/data/*
+!ml/data/splits/
+ml/data/splits/*
+!ml/data/splits/*.json
+!ml/data/clean/
+ml/data/clean/*
+!ml/data/clean/cleaning_manifest.json
+!ml/data/clean/cleaning_report.json
+*.parquet
+*.jsonl
+*.arrow
+*.npy
+*.npz
+*.ckpt
+*.db
+*.sqlite
 *.zip
 *.tar.gz
-
-# Keep reproducible split summaries and lightweight ID manifests
-!ml/data/splits/
-!ml/data/splits/*.json
 
 # Model checkpoints, exported binaries, and large raw profiler dumps
 ml/experiments/*
@@ -64,6 +69,8 @@ results/raw/
 # Notebooks & OS
 .ipynb_checkpoints/
 .idea/
-.vscode/
+/.vscode/
+extension/.vscode/*
+!extension/.vscode/launch.json
 .DS_Store
 Thumbs.db
