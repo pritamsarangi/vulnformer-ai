@@ -7,6 +7,7 @@ import unittest
 
 import pyarrow.parquet as pq
 
+from vulnformer.data import splits
 from vulnformer.data.common import (
     COMMON_SCHEMA,
     DEFAULT_DATASETS,
@@ -17,6 +18,7 @@ from vulnformer.data.common import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROCESSED_DIR = REPO_ROOT / "ml" / "data" / "processed"
 CLEAN_DIR = REPO_ROOT / "ml" / "data" / "clean"
+SPLITS_DIR = REPO_ROOT / "ml" / "data" / "splits"
 
 PROCESSED_PRESENT = (PROCESSED_DIR / "ingestion_manifest.json").is_file() and all(
     (PROCESSED_DIR / f"{name}.parquet").is_file() for name in DEFAULT_DATASETS
@@ -29,6 +31,14 @@ CLEAN_PRESENT = (CLEAN_DIR / "cleaning_manifest.json").is_file() and all(
         "primevul_validation.parquet",
         "primevul_test.parquet",
         "devign_eval.parquet",
+    )
+)
+SPLITS_PRESENT = PROCESSED_PRESENT and CLEAN_PRESENT and all(
+    (SPLITS_DIR / name).is_file()
+    for name in (
+        "eval_manifest.json",
+        "splits_manifest.json",
+        "secondary_devign_splits.json",
     )
 )
 
@@ -85,7 +95,6 @@ class CleanDataContractTests(unittest.TestCase):
                         eval_hashes.add(h)
                     eval_commits.add(str(cm))
 
-        # PrimeVul official validation/test counts must remain exact matches to processed PrimeVul.
         raw_pv_pf = pq.ParquetFile(PROCESSED_DIR / "primevul.parquet")
         raw_val_rows = 0
         raw_test_rows = 0
@@ -115,3 +124,48 @@ class CleanDataContractTests(unittest.TestCase):
                     self.assertNotIn(str(cm), eval_commits)
                     masks[h] |= 2 if int(lbl) == 1 else 1
             self.assertFalse(any(m == 3 for m in masks.values()))
+
+
+@unittest.skipUnless(
+    SPLITS_PRESENT, "Split manifests not generated yet under ml/data/splits/."
+)
+class EvalAndSplitContractTests(unittest.TestCase):
+    def test_rebuilt_eval_checksums_subset_exact_once_ids_and_zero_leaks(self) -> None:
+        manifest = json.loads(
+            (SPLITS_DIR / "eval_manifest.json").read_text(encoding="utf-8")
+        )
+        expected_eval = {
+            "primevul_validation": {
+                "row_count": 23948,
+                "positive_count": 593,
+                "hash_list_sha256": "fb6a43dec8ca548b819754f715fd182e61873e41ea429162d1b61ae6cddd7aba",
+            },
+            "primevul_test": {
+                "row_count": 24788,
+                "positive_count": 549,
+                "hash_list_sha256": "a8d2985a777373bf30515b202b207de1801255f4f0c4a24b0ac2891b4a32cb89",
+            },
+            "devign_purge": {
+                "row_count": 27318,
+                "hash_list_sha256": "176f3239b084eac2847f153573a94a9a6a57e07f50dcdefc872f8f7749fa3568",
+            },
+            "devign_scoring": {
+                "row_count": 27163,
+                "positive_count": 12381,
+                "hash_list_sha256": "10f9f5ca3b5e36383e3b96a2be961625c84aaf7f370512ab1e94a470d1f89cfb",
+            },
+        }
+        for eval_name, pinned in expected_eval.items():
+            actual = manifest["eval_sets"][eval_name]
+            for field, value in pinned.items():
+                self.assertEqual(actual[field], value)
+
+        result = splits.verify_eval_manifest_and_track_isolation(REPO_ROOT)
+        self.assertEqual(
+            result["eval_sets_verified"],
+            ["primevul_validation", "primevul_test", "devign_purge", "devign_scoring"],
+        )
+        self.assertTrue(result["devign_scoring_subset_of_purge"])
+        self.assertTrue(result["track_relationships_verified"])
+        for track_result in result["tracks"].values():
+            self.assertEqual(track_result["leaks"], 0)

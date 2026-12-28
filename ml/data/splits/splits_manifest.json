@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "group_sampling_method": "sha256_seed_project_commit",
+  "benchmark_rules": {
+    "primary_validation_set": "primevul_validation (untouched official split)",
+    "primary_test_set": "primevul_test (untouched official split)",
+    "external_scoring_set": "devign_scoring (clean conflict-free Devign)",
+    "external_purge_set": "devign_purge (all raw Devign hashes & commits)",
+    "new_validation_split_from_training": false
+  },
+  "tracks": {
+    "track_a_primevul": {
+      "file": "track_a_primevul.tsv",
+      "rows": 172223,
+      "label_0": 167762,
+      "label_1": 4461,
+      "positive_rate_pct": 2.5902,
+      "unique_commits": 5172,
+      "unique_project_commits": 5267,
+      "unique_projects": 627
+    },
+    "track_b_combined": {
+      "file": "track_b_combined.tsv",
+      "rows": 255171,
+      "label_0": 244511,
+      "label_1": 10660,
+      "positive_rate_pct": 4.1776,
+      "unique_commits": 6477,
+      "unique_project_commits": 6591,
+      "unique_projects": 672,
+      "primevul_rows": 172223,
+      "bigvul_clean_input_rows": 157420,
+      "bigvul_cross_pool_dedup_removed": 74472,
+      "bigvul_net_new_rows": 82948
+    },
+    "track_c_primevul_no_devign_projects": {
+      "file": "track_c_primevul_no_devign_projects.tsv",
+      "rows": 167504,
+      "label_0": 163173,
+      "label_1": 4331,
+      "positive_rate_pct": 2.5856,
+      "unique_commits": 4996,
+      "unique_project_commits": 5091,
+      "unique_projects": 625,
+      "ffmpeg_qemu_removed_from_track_a": 4719
+    },
+    "track_c_combined_no_devign_projects": {
+      "file": "track_c_combined_no_devign_projects.tsv",
+      "rows": 249992,
+      "label_0": 239515,
+      "label_1": 10477,
+      "positive_rate_pct": 4.1909,
+      "unique_commits": 6273,
+      "unique_project_commits": 6387,
+      "unique_projects": 670,
+      "ffmpeg_qemu_removed_from_track_b": 5179
+    },
+    "track_d_dev_small": {
+      "file": "track_d_dev_small.tsv",
+      "rows": 17666,
+      "label_0": 17234,
+      "label_1": 432,
+      "positive_rate_pct": 2.4454,
+      "unique_commits": 503,
+      "unique_project_commits": 504,
+      "unique_projects": 170,
+      "never_used_for_reported_results": true,
+      "sampling_unit": "project_commit_group",
+      "target_fraction": 0.1,
+      "selected_group_count": 504,
+      "total_group_count_in_track_a": 5267
+    }
+  }
+}
