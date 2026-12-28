@@ -46,7 +46,7 @@
 | Conflicting-label hashes (intra) | **0** | 0 | 0 | 0 |
 
 - **Messy commit breakdown (`265` rows):** `5` resolved via `>=7`-char project-scoped prefix match, `204` unresolved `>=7`-char hex abbreviations, `56` unresolvable tag-style IDs (e.g., `curl-7_50_2~32`), `0` `<7`-char hex IDs.
-- **Reconciliation note:** Loaded counts (**224,533** total; **6,004** vulnerable across `754` projects) match **PrimeVul v0.1** exactly (the HF card / early preprint cite ~`235,768` / `6,968` prior to v0.1 filtering).
+- **Reconciliation note:** Loaded counts (224,533 total; 6,004 vulnerable across 754 projects) are lower than the counts cited in the PrimeVul paper (about 235,768 total and 6,968 vulnerable). The cause of this gap has not been independently verified. Before citing a reason, check the PrimeVul repository README and release notes.
 
 ---
 
@@ -81,10 +81,10 @@
 ---
 
 ### 2.3 Devign (CodeXGLUE Defect-detection)
-- **Official paper & benchmark:** Zhou et al., NeurIPS 2019 (https://github.com/epicosy/devign); CodeXGLUE https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection
-- **Hugging Face mirror downloaded:** `google/code_x_glue_cc_defect_detection` (`revision_sha`: `69bd48c03223c2104342acd9a807caf61ac3efb8`)
+- **Official paper & benchmark:** Zhou et al., NeurIPS 2019, *"Devign: Effective Vulnerability Identification by Learning Comprehensive Program Semantics via Graph Neural Networks"* (https://arxiv.org/abs/1909.03496); CodeXGLUE Defect-detection page (https://github.com/microsoft/CodeXGLUE/tree/main/Code-Code/Defect-detection)
+- **Hugging Face mirror downloaded:** `google/code_x_glue_cc_defect_detection` (https://huggingface.co/datasets/google/code_x_glue_cc_defect_detection, `revision_sha`: `69bd48c03223c2104342acd9a807caf61ac3efb8`)
 - **Dates verified:** `2026-12-17` and `2026-12-27`
-- **License & location:** **Computational Use of Data Agreement (`C-UDA`)** for the dataset; MIT for CodeXGLUE scripts.
+- **License & location:** **Computational Use of Data Agreement (`C-UDA`)** — see https://github.com/microsoft/CodeXGLUE and https://huggingface.co/datasets/google/code_x_glue_cc_defect_detection (repository scripts in `microsoft/CodeXGLUE` are under MIT).
 - **Loaded & commit-audit counts (`0` empty `date`, `code`, `project`, `commit`; `100.0%` 40-char SHAs across `12,316` unique commits):**
 
 | Metric | Total Loaded | `train` | `validation` | `test` |
@@ -100,6 +100,10 @@
   - **Shared projects across training corpora:** Both `FFmpeg` and `qemu` appear heavily in BigVul (`2,302` `FFmpeg`, `3,664` `qemu` across raw splits; `1,191` `FFmpeg` and `1,287` `qemu` remaining in `bigvul_clean.parquet`) and PrimeVul (`2,221` `FFmpeg` + `5,078` `qemu`/`qemu-kvm` in raw `train`; `1,461` `FFmpeg` and `3,258` `qemu` remaining in `primevul_train_clean.parquet`). Therefore Devign MUST be reported in **two evaluation variants**:
     1. **Standard Devign cross-dataset eval:** Evaluated after training on cleaned training pools (hash- and commit-purged against Devign, preserving other functions from `FFmpeg`/`qemu`).
     2. **Strict project-external Devign eval:** Evaluated after excluding all `FFmpeg` and `qemu` rows from training (`167,504` rows in `primevul_train_clean`, `154,942` rows in `bigvul_clean`).
+- **Evaluation rule (Option A — Purge Raw, Score Clean) & CodeXGLUE `test` reference:**
+  - **Training purge set (`devign_purge`):** All **`27,318` raw rows** (`27,239` unique normalized hashes, `12,316` normalized commits) are purged from every training pool.
+  - **External scoring set (`devign_scoring`):** Drops Devign's `76` conflicting-label hashes (`152` rows) and removes `3` remaining same-label duplicate rows (keeping the row with the lexicographically smallest `id`), leaving **`27,163` clean rows** (`14,782` safe, `12,381` vulnerable; `45.5804%` positive; `12,252` unique commits).
+  - **CodeXGLUE `test` split (reference only, not a separate evaluation variant):** `2,732` raw rows (`1,477` safe, `1,255` vulnerable; `45.937%` positive; `2,730` unique hashes; `2,068` commits); dropping its `2` conflicting-label hashes (`4` rows) gives `2,728` clean rows (`1,475` safe, `1,253` vulnerable; `45.9311%` positive; `2,067` commits).
 - **Overlap note:** Devign has `79` duplicate rows (`0.2892%`), `76` internal conflict hashes, `8 / 10 / 1` intra-split overlaps, and shares `32` hashes + `2` commits with PrimeVul `validation`/`test`.
 
 ---
@@ -163,6 +167,7 @@ Post-clean verification confirmed **`0` leaked eval hashes**, **`0` leaked eval 
 
 > **Clearly Labelled Secondary Experiment:** Evaluates zero-shot cross-repository transfer between Devign's two projects using **Devign rows only** (never training on PrimeVul/BigVul and never tuning primary benchmark settings on Devign).
 
-- **`FFmpeg -> qemu`:** Deduplicate & drop intra-project conflicting hashes inside Devign `FFmpeg` (`9,769` raw -> `9,717` unique hashes), split `FFmpeg` by `commit` group (~85%/15% train/val), test on Devign `qemu` (`17,549` raw; report raw + dedup).
-- **`qemu -> FFmpeg`:** Symmetric direction training on commit-grouped deduplicated Devign `qemu` and testing on Devign `FFmpeg`.
+- **Source rows:** Uses the exact same cleaned Devign set (`devign_scoring`, `27,163` rows total across `FFmpeg` and `qemu`; conflict hashes and same-label duplicates removed by keeping smallest `id`).
+- **`FFmpeg -> qemu`:** Split cleaned Devign `FFmpeg` by `(project, normalized_commit)` group (~85%/15% seeded hash split) and test on cleaned Devign `qemu`.
+- **`qemu -> FFmpeg`:** Symmetric direction training/validating on cleaned Devign `qemu` and testing on cleaned Devign `FFmpeg`.
 - **Methodological Limit:** Contains only **`N = 2` project groups** with ~45.6% class balance vs. 2.67% in PrimeVul; high-variance domain-shift diagnostic only.
