@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "experiment_type": "secondary_two_group_ablation",
+  "warning": "Devign contains only N=2 project groups (FFmpeg and qemu). Uses cleaned Devign rows (devign_scoring) only; never mix with or tune primary PrimeVul settings here.",
+  "seed": 42,
+  "group_sampling_method": "sha256_seed_project_commit",
+  "val_fraction_target": 0.15,
+  "total_clean_devign_rows": 27163,
+  "projects": {
+    "ffmpeg": {
+      "train": {
+        "file": "secondary_devign_ffmpeg_train.tsv",
+        "rows": 8216,
+        "label_0": 4040,
+        "label_1": 4176,
+        "positive_rate_pct": 50.8277,
+        "unique_commits": 5047,
+        "unique_project_commits": 5047,
+        "unique_projects": 1
+      },
+      "val": {
+        "file": "secondary_devign_ffmpeg_val.tsv",
+        "rows": 1450,
+        "label_0": 697,
+        "label_1": 753,
+        "positive_rate_pct": 51.931,
+        "unique_commits": 834,
+        "unique_project_commits": 834,
+        "unique_projects": 1
+      },
+      "clean_all": {
+        "file": "secondary_devign_ffmpeg_clean.tsv",
+        "rows": 9666,
+        "label_0": 4737,
+        "label_1": 4929,
+        "positive_rate_pct": 50.9932,
+        "unique_commits": 5881,
+        "unique_project_commits": 5881,
+        "unique_projects": 1
+      }
+    },
+    "qemu": {
+      "train": {
+        "file": "secondary_devign_qemu_train.tsv",
+        "rows": 14860,
+        "label_0": 8317,
+        "label_1": 6543,
+        "positive_rate_pct": 44.031,
+        "unique_commits": 5593,
+        "unique_project_commits": 5593,
+        "unique_projects": 1
+      },
+      "val": {
+        "file": "secondary_devign_qemu_val.tsv",
+        "rows": 2637,
+        "label_0": 1728,
+        "label_1": 909,
+        "positive_rate_pct": 34.471,
+        "unique_commits": 778,
+        "unique_project_commits": 778,
+        "unique_projects": 1
+      },
+      "clean_all": {
+        "file": "secondary_devign_qemu_clean.tsv",
+        "rows": 17497,
+        "label_0": 10045,
+        "label_1": 7452,
+        "positive_rate_pct": 42.5902,
+        "unique_commits": 6371,
+        "unique_project_commits": 6371,
+        "unique_projects": 1
+      }
+    }
+  },
+  "experiments": {
+    "ffmpeg_to_qemu": {
+      "train_file": "secondary_devign_ffmpeg_train.tsv",
+      "val_file": "secondary_devign_ffmpeg_val.tsv",
+      "test_clean_file": "secondary_devign_qemu_clean.tsv"
+    },
+    "qemu_to_ffmpeg": {
+      "train_file": "secondary_devign_qemu_train.tsv",
+      "val_file": "secondary_devign_qemu_val.tsv",
+      "test_clean_file": "secondary_devign_ffmpeg_clean.tsv"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "code_normalization_version": "whitespace_collapse_sha256_v1",
+  "commit_normalization_version": "strip_frag_lower_prefix7_tag_v1",
+  "dataset_revision_shas": {
+    "devign": "69bd48c03223c2104342acd9a807caf61ac3efb8",
+    "bigvul": "4d8647a9b52fdd2ae42343c60fd6c7c48bbff25e",
+    "primevul": "a30276e1bbec449c1c932f6a664b4c06942154f1"
+  },
+  "eval_sets": {
+    "primevul_validation": {
+      "row_count": 23948,
+      "positive_count": 593,
+      "unique_hash_count": 23948,
+      "unique_hash_label_count": 23948,
+      "hash_list_file": "eval_hashes_primevul_validation.tsv",
+      "hash_list_sha256": "fb6a43dec8ca548b819754f715fd182e61873e41ea429162d1b61ae6cddd7aba",
+      "unique_commit_count": 694,
+      "commit_list_file": "eval_commits_primevul_validation.tsv",
+      "commit_list_sha256": "d42356a6418a3ca35048794ce28da7fb8a9c6c829e0cd2df4ba1134289d76e0b",
+      "unique_project_commit_count": 694,
+      "project_commit_list_file": "eval_project_commits_primevul_validation.tsv",
+      "project_commit_list_sha256": "7898b80e1c1008556e82925078a1480e6d792c3ff53addc90da5eb585980dc78"
+    },
+    "primevul_test": {
+      "row_count": 24788,
+      "positive_count": 549,
+      "unique_hash_count": 24788,
+      "unique_hash_label_count": 24788,
+      "hash_list_file": "eval_hashes_primevul_test.tsv",
+      "hash_list_sha256": "a8d2985a777373bf30515b202b207de1801255f4f0c4a24b0ac2891b4a32cb89",
+      "unique_commit_count": 686,
+      "commit_list_file": "eval_commits_primevul_test.tsv",
+      "commit_list_sha256": "a03a014bcc793317b073aaf9ca741b327e009a50829d4664baa02c3a9828e602",
+      "unique_project_commit_count": 686,
+      "project_commit_list_file": "eval_project_commits_primevul_test.tsv",
+      "project_commit_list_sha256": "b3520e158b8978217468fd699e7a15ed13efcdca5cad1b590702ca1b1651e942"
+    },
+    "devign_purge": {
+      "row_count": 27318,
+      "positive_count": 12460,
+      "unique_hash_count": 27239,
+      "unique_hash_label_count": 27315,
+      "hash_list_file": "eval_hashes_devign_purge.tsv",
+      "hash_list_sha256": "176f3239b084eac2847f153573a94a9a6a57e07f50dcdefc872f8f7749fa3568",
+      "unique_commit_count": 12316,
+      "commit_list_file": "eval_commits_devign_purge.tsv",
+      "commit_list_sha256": "cab2ff007db44a6bae7224156119dd51620a71b2f7f7aea0ec9964471f81992d",
+      "unique_project_commit_count": 12316,
+      "project_commit_list_file": "eval_project_commits_devign_purge.tsv",
+      "project_commit_list_sha256": "0f8d40b092240c8161c4b646d0778d53971af03e9758745dd903e65306e4de7e"
+    },
+    "devign_scoring": {
+      "row_count": 27163,
+      "positive_count": 12381,
+      "unique_hash_count": 27163,
+      "unique_hash_label_count": 27163,
+      "hash_list_file": "eval_hashes_devign_scoring.tsv",
+      "hash_list_sha256": "10f9f5ca3b5e36383e3b96a2be961625c84aaf7f370512ab1e94a470d1f89cfb",
+      "unique_commit_count": 12252,
+      "commit_list_file": "eval_commits_devign_scoring.tsv",
+      "commit_list_sha256": "30f3450720d865c7d566ff8b7e6d0f85ed225821b14d5dd26d111a60d15dce2d",
+      "unique_project_commit_count": 12252,
+      "project_commit_list_file": "eval_project_commits_devign_scoring.tsv",
+      "project_commit_list_sha256": "9ec998d8954cfa2afac63f4d602db50fcf717f49a2b4f35402ca3fe866b39ad4"
+    }
+  }
+}

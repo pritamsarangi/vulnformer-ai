@@ -30,7 +30,7 @@
 - **Done:**
   - Committed and published Phase 0 setup to GitHub (`origin/main`), created six per-phase milestones (**Phase 1** through **Phase 6**), and branched `feat/phase1-data-ingestion` linked to Issue `#1`.
   - Pinned `datasets==5.2.0`, `huggingface_hub==2.7.0`, and `pyarrow==26.0.1` alongside Python `3.13.16`, `numpy==2.5.2`, and `pandas==3.0.6`.
-  - Built and tested `hf_utils.py`, `ingest.py`, and `overlap.py` (`17/17` tests passing); ingested **Devign** (`27,318`), **BigVul** (`217,007`), and **PrimeVul v0.1** (`224,533`) into gitignored `ml/data/raw/` and `ml/data/processed/`.
+  - Built and tested `hf_utils.py`, `ingest.py`, and `overlap.py` (`17/17` tests passing); ingested **Devign** (`27,318`), **BigVul** (`217,007`), and **PrimeVul** (`224,533`) into gitignored `ml/data/raw/` and `ml/data/processed/`.
 - **Caught & Fixed:**
   - Renamed `ml/tests/text_overlap.py` -> `ml/tests/test_overlap.py` so `pytest` discovered the 5 overlap tests, added the fail-loud `SPLITS` guard to `overlap.py`, and fixed missing trailing newline in `requirements.txt`.
 - **Decided (2026-12-22, Pre-Experiment):**
@@ -50,3 +50,17 @@
   - Cleaning outputs (`ml/data/clean/`): `primevul_train_clean` kept `172,223` (`3,574` removed = `2.033%`; `167,504` excluding `1,461` `FFmpeg` + `3,258` `qemu`); `bigvul_clean` kept `157,420` (`59,587` removed across conflicts, eval purge, and `50,173` duplicates; `154,942` excluding `1,191` `FFmpeg` + `1,287` `qemu`). Because `FFmpeg` and `qemu` appear in both training corpora, Devign gets two eval variants (standard, and with `FFmpeg`/`qemu` removed from training). Post-clean verification passed with `0` leaked hashes/commits and `0` label conflicts.
 - **Next:** Task 2 — leak-free project/commit-grouped splits (`splits.py`), saved validation/test hash manifests with checksums + immutability test, and EDA (`PR-AUC` + label rates by length bucket).
 - **My notes:** Normalizing messy commit IDs (`#`/`?` fragments and 7-char prefixes) caught a 14th shared commit between PrimeVul train and validation that raw matching missed, and finding FFmpeg and qemu in both training sets showed why Devign has to be reported both with and without those projects removed from training.
+
+## 2026-12-28 — Phase 1 (Task 2): Frozen Eval Manifests & Project-Commit-Grouped Splits
+- **Done:**
+  - Merged `docs/fix-datasets-sources` -> `main` (replaced unverified PrimeVul v0.1 claim with checked reconciliation note, cited Devign NeurIPS 2019 + CodeXGLUE + `C-UDA`, removed third-party `epicosy/devign`, and documented Option A eval rule + CodeXGLUE `test` reference), then branched `feat/phase1-splits`.
+  - Built and verified `ml/src/vulnformer/data/splits.py`, `ml/tests/test_splits.py`, and expanded `ml/tests/test_data_contract.py`; generated strictly LF manifests (`eval_manifest.json`, `splits_manifest.json`, `secondary_devign_splits.json`, zero timestamps) and ignored `.tsv` lists under `ml/data/splits/`.
+  - **Frozen eval sets (`eval_manifest.json`, freeze-once unless `--refreeze`):** `primevul_validation` (`23,948` / `593` pos), `primevul_test` (`24,788` / `549` pos), `devign_purge` (`27,318` raw rows purged from training), and `devign_scoring` (`27,163` / `12,381` pos conflict-free clean rows scored).
+  - **Primary tracks (`seed = 42`, `sha256_seed_project_commit`):** Track A `primevul` (`172,223`, `2.5902%` pos), Track B `combined` (`255,171`, `4.1776%` pos; `74,472` cross-pool BigVul dupes dropped vs. PrimeVul, `82,948` net new), Track C (`167,504` PrimeVul / `249,992` combined without `FFmpeg`/`qemu`), and Track D `dev_small` (`17,666` across `504` groups, never for reported results).
+  - **Secondary Devign 85/15 splits:** `FFmpeg` (`8,216` train / `1,450` val -> `17,497` `qemu` test) and `qemu` (`14,860` train / `2,637` val -> `9,666` `FFmpeg` test).
+  - Added freeze-once drift abort + `--refreeze` stderr warning, `CommitNormalizer` re-normalization inside `verify_eval_manifest_and_track_isolation`, strict `\n` parsing in `_read_track_rows`, 6 cross-track subset/BigVul-only/hash-dedup invariants, `assertRaisesRegex` checks across all tamper cases (fixing Case 3 and Case 6), and pinned literal counts + `hash_list_sha256` digests in `EvalAndSplitContractTests`. Verified **`pytest ml/tests -v` -> `32 passed in 32.50s`**, `0` leaks across all 5 tracks, and `CRLF=0`.
+- **Caught & Fixed:**
+  - Corrected synthetic `devign_purge` `unique_hash_count` expectation (`6` unique hashes vs. `7` `(hash, label)` pairs) and replaced Windows `write_text` CRLF output on JSON manifests with `_write_json_lf`.
+  - Caught Case 3 (duplicate ID) and Case 6 (commit leak) previously failing on un-updated `splits_manifest.json` row counts before reaching their intended checks, and fixed a `NameError` at the end of the new relationship test.
+- **Next:** Complete Task 2 Understanding Check, squash-and-merge `feat/phase1-splits` -> `main`, then start Task 3 (EDA with `PR-AUC` & length buckets + rule/TF-IDF baselines).
+- **My notes:** Freezing `eval_manifest.json` once, splitting commit groups by `SHA-256(seed:project\tcommit)`, and asserting exact error messages with `assertRaisesRegex` keeps eval numbers tamper-evident and ensures leak checks fail for the right reason.

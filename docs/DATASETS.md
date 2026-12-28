@@ -9,12 +9,14 @@
 - **Raw storage:** `ml/data/raw/` (gitignored; **`881,587,989` bytes** total including `.revision_sha` sidecars). Local `HF_HUB_CACHE` / `HF_DATASETS_CACHE` isolation keeps `%USERPROFILE%\.cache\huggingface\datasets` unused.
 - **Lossless processed schema:** `ml/data/processed/{devign,bigvul,primevul}.parquet` (gitignored; **`163,087,839` bytes** total alongside `ingestion_manifest.json` and `cross_dataset_overlap.json`). `ingest.py` preserves `function_code` byte-for-byte, raises on empty `project`/`commit` or ambiguous split files, and preserves pinned revision SHAs on `--skip-download`.
 - **Cleaned outputs (`ml/data/clean/`):** Parquet outputs (`primevul_train_clean.parquet`, `bigvul_clean.parquet`, `primevul_validation.parquet`, `primevul_test.parquet`, `devign_eval.parquet`) are gitignored; the lightweight **`cleaning_manifest.json`** (`5,872` bytes) logs exact per-rule removal counts.
+- **Frozen eval manifests & split IDs (`ml/data/splits/`):** Ignored `.tsv` files hold sorted eval hash/commit lists and per-track row IDs; deterministic LF JSON manifests (`eval_manifest.json`, `splits_manifest.json`, `secondary_devign_splits.json`, with no timestamps) are committed.
 - **Verified Python data stack:** `Python 3.13.16`, `datasets==5.2.0`, `huggingface_hub==2.7.0`, `pyarrow==26.0.1`, `numpy==2.5.2`, `pandas==3.0.6`.
 - **Regenerate all outputs from repo root (after `pip install -e . --no-build-isolation --no-deps`):**
   ```powershell
   python -m vulnformer.data.ingest --skip-download
   python -m vulnformer.data.overlap
   python -m vulnformer.data.clean
+  python -m vulnformer.data.splits
   ```
 
 ---
@@ -150,7 +152,7 @@ Normalization: `whitespace_collapse_sha256` (`" ".join(code.split())` -> SHA-256
 ### Policy 2 — Evaluation Isolation & Leak-Free Splits
 - Keep PrimeVul `validation` (`23,948`) and `test` (`24,788`) untouched as primary benchmark, and keep Devign (`27,318`) strictly external (reported both standard and with `FFmpeg`/`qemu` removed from training).
 - Purge from every training pool any row whose normalized hash, normalized `commit`, OR `(project, normalized_commit)` matches any row in `primevul[validation]`, `primevul[test]`, or `devign`.
-- Deduplicate within cleaned training pools by normalized hash (`bigvul_clean`). Task 2 will also save the checksummed validation/test hash manifests with an immutability test.
+- Deduplicate within cleaned training pools by normalized hash (`bigvul_clean`). Task 2 freezes and verifies these eval hash/commit checksums in `ml/data/splits/eval_manifest.json` via `python -m vulnformer.data.splits` and `EvalAndSplitContractTests`.
 
 ### Computed Cleaning Waterfall (`ml/data/clean/cleaning_manifest.json`)
 
@@ -171,3 +173,39 @@ Post-clean verification confirmed **`0` leaked eval hashes**, **`0` leaked eval 
 - **`FFmpeg -> qemu`:** Split cleaned Devign `FFmpeg` by `(project, normalized_commit)` group (~85%/15% seeded hash split) and test on cleaned Devign `qemu`.
 - **`qemu -> FFmpeg`:** Symmetric direction training/validating on cleaned Devign `qemu` and testing on cleaned Devign `FFmpeg`.
 - **Methodological Limit:** Contains only **`N = 2` project groups** with ~45.6% class balance vs. 2.67% in PrimeVul; high-variance domain-shift diagnostic only.
+
+---
+
+## 6. Frozen Eval Manifests, Primary Tracks & Secondary Splits (`2026-12-28` Verified)
+
+Generated deterministically by `vulnformer.data.splits` (`seed = 42`, group ordering via `SHA-256(seed:project\tcommit)`, LF bytes with no timestamps) and verified with `0` hash, commit, or `(project, commit)` leaks across all 5 tracks (`32 passed in 32.50s` in `pytest ml/tests -v`).
+
+### 6.1 Frozen Evaluation Sets (`ml/data/splits/eval_manifest.json`)
+
+Freeze-once protected: if `eval_manifest.json` exists, `splits.py` rebuilds all eval sets in memory and aborts on any count or checksum mismatch unless `--refreeze` is explicitly passed. `hash_list_sha256` hashes sorted unique `hash<TAB>label` LF lines.
+
+| Eval Set | Rows | Vulnerable (`label = 1`) | Unique Hashes | Unique Commits | `hash_list_sha256` |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `primevul_validation` | 23,948 | 593 | 23,948 | 694 | `fb6a43dec8ca548b819754f715fd182e61873e41ea429162d1b61ae6cddd7aba` |
+| `primevul_test` | 24,788 | 549 | 24,788 | 686 | `a8d2985a777373bf30515b202b207de1801255f4f0c4a24b0ac2891b4a32cb89` |
+| `devign_purge` | 27,318 | 12,460 | 27,239 | 12,316 | `176f3239b084eac2847f153573a94a9a6a57e07f50dcdefc872f8f7749fa3568` |
+| `devign_scoring` | 27,163 | 12,381 | 27,163 | 12,252 | `10f9f5ca3b5e36383e3b96a2be961625c84aaf7f370512ab1e94a470d1f89cfb` |
+
+### 6.2 Primary Training Tracks (`ml/data/splits/splits_manifest.json`)
+
+| Track | File (`ml/data/splits/`) | Rows | `label = 0` / `label = 1` | Positive Rate | Unique Commits / Groups / Projects | Notes |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| Track A | `track_a_primevul.tsv` | **172,223** | 167,762 / 4,461 | 2.5902% | 5,172 / 5,267 / 627 | `primevul_train_clean` |
+| Track B | `track_b_combined.tsv` | **255,171** | 244,511 / 10,660 | 4.1776% | 6,477 / 6,591 / 672 | Track A + `82,948` net-new BigVul (`74,472` cross-pool dupes dropped vs. Track A) |
+| Track C (PrimeVul) | `track_c_primevul_no_devign_projects.tsv` | **167,504** | 163,173 / 4,331 | 2.5856% | 4,996 / 5,091 / 625 | `4,719` `FFmpeg`/`qemu` rows removed from Track A |
+| Track C (Combined) | `track_c_combined_no_devign_projects.tsv` | **249,992** | 239,515 / 10,477 | 4.1909% | 6,273 / 6,387 / 670 | `5,179` `FFmpeg`/`qemu` rows removed from Track B |
+| Track D (`dev_small`) | `track_d_dev_small.tsv` | **17,666** | 17,234 / 432 | 2.4454% | 503 / 504 / 170 | `504` of `5,267` Track A groups (`target = 0.1`); never for reported results |
+
+Cross-track invariants verified: `Track D <= Track A`, `Track C (PrimeVul) <= Track A`, `Track C (Combined) <= Track B`, `Track A <= Track B`, Track B extra rows outside Track A are `bigvul` only, and `0` `bigvul` rows in Track B share a normalized code hash with Track A.
+
+### 6.3 Secondary Devign 85/15 Splits (`ml/data/splits/secondary_devign_splits.json`)
+
+| Project | Clean Total | Train (`85%` target) | Validation (`15%` target) | Cross-Project Evaluation Target |
+| --- | ---: | --- | --- | --- |
+| `FFmpeg` | 9,666 (`50.9932%` pos) | 8,216 (4,040 / 4,176, `50.8277%`, 5,047 commits) | 1,450 (697 / 753, `51.931%`, 834 commits) | `qemu` clean (`17,497` rows) |
+| `qemu` | 17,497 (`42.5902%` pos) | 14,860 (8,317 / 6,543, `44.031%`, 5,593 commits) | 2,637 (1,728 / 909, `34.471%`, 778 commits) | `FFmpeg` clean (`9,666` rows) |
