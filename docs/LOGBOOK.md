@@ -64,3 +64,15 @@
   - Caught Case 3 (duplicate ID) and Case 6 (commit leak) previously failing on un-updated `splits_manifest.json` row counts before reaching their intended checks, and fixed a `NameError` at the end of the new relationship test.
 - **Next:** Complete Task 2 Understanding Check, squash-and-merge `feat/phase1-splits` -> `main`, then start Task 3 (EDA with `PR-AUC` & length buckets + rule/TF-IDF baselines).
 - **My notes:** Freezing `eval_manifest.json` once, splitting commit groups by `SHA-256(seed:project\tcommit)`, and asserting exact error messages with `assertRaisesRegex` keeps eval numbers tamper-evident and ensures leak checks fail for the right reason.
+
+## 2026-12-28 — Phase 1 (Task 3): Evaluation Metrics & Training/Val EDA
+- **Done:**
+  - Built `ml/src/vulnformer/eval/metrics.py` (`average_precision`, fractional tie-handled top-fraction precision/recall, `(project, commit) proxy` `recall_at_k_per_group` for groups with `size > k` and `>= 1` positive, `recall_at_fpr` 1%/5%, `fpr_at_recall` 90%, and single-operating-point binary metrics) + `ml/tests/test_metrics.py`.
+  - Built `ml/src/vulnformer/data/eda.py` + `ml/tests/test_eda.py` restricted strictly to Track A, Track B, and `primevul_validation` (never touching `primevul_test` or `devign`), generating timestamp-free `results/eda_summary.json` and a seeded 40-sample spot-check file in gitignored `results/raw/spot_check_train_40.md`.
+  - Verified `git check-ignore -v` on `results/raw/spot_check_train_40.md` and ran `pytest ml/tests -v` (`39 passed`).
+- **Key Findings:**
+  - Strong length confounder across every split: positive rate jumps >41x across Track A token-length quintiles (`0.2014%` in `Q1: 1-39` -> `8.3387%` in `Q5: 318+`), and `11.6761%` of Track A (`11.8131%` of `primevul_validation`) functions exceed `512` regex tokens.
+  - `72.5622%` of Track A positives (`73.5245%` in `primevul_validation`) have a near-identical safe sibling (`>= 80%` token similarity) in the same commit; `86.0263%` of Track A rows (`84.2409%` of validation, including `19,581` safe functions) carry `cwe_ids`, confirming `cwe_ids` must never be used as an input feature.
+  - Spot check confirmed noisy commit-level BigVul positives (e.g., an empty constructor and a mock helper) alongside real kernel vulnerability fixes in PrimeVul.
+- **Next:** Task 4 — regex single-operating-point baseline + TF-IDF & Logistic Regression baseline (`feat/phase1-baselines`).
+-- **My notes:** Spot-checking `results/raw/spot_check_train_40.md` made BigVul's commit-level label noise obvious right away (an empty constructor and a test mock marked vulnerable vs. real security-critical functions like `nfsd_setuser` and `png_set_text_2`), and the EDA numbers showed key traps for Task 4: long functions (`Q5`) are >41x more likely to be positive in Track A than `Q1`, `73.52%` of `primevul_validation` positives have a near-identical safe sibling in the same commit, and `cwe_ids` appear on 84% of validation rows including safe ones so CWE metadata can never be used as a model feature.
