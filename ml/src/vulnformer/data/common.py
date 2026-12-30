@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Optional
+import json
+from pathlib import Path
+from typing import Any, Optional
 
 import pyarrow as pa
 
@@ -50,3 +52,10 @@ def is_devign_project(project: Optional[str]) -> bool:
     """Return True if project name matches Devign's two projects (FFmpeg / qemu)."""
     lowered = (project or "").strip().lower()
     return "ffmpeg" in lowered or "qemu" in lowered
+
+
+def write_json_lf(path: Path, payload: dict[str, Any]) -> None:
+    """Write formatted JSON with strict LF line endings on every OS."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+

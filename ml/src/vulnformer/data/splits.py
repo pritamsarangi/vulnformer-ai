@@ -16,6 +16,7 @@ from vulnformer.data.common import (
     SPLITS,
     hash_normalized_code,
     is_devign_project,
+    write_json_lf,
 )
 
 CODE_NORMALIZATION_VERSION = "whitespace_collapse_sha256_v1"
@@ -280,9 +281,8 @@ def _read_track_rows(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def _write_json_lf(path: Path, payload: dict[str, Any]) -> None:
-    """Write formatted JSON with strict LF line endings on every OS."""
-    path.write_bytes((json.dumps(payload, indent=2) + "\n").encode("utf-8"))
+read_track_rows = _read_track_rows
+_write_json_lf = write_json_lf
 
 
 def _diff_eval_manifests(existing: dict[str, Any], rebuilt: dict[str, Any]) -> list[str]:

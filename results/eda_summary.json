@@ -1,0 +1,1689 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "allowed_inputs": [
+    "ml/data/splits/track_a_primevul.tsv",
+    "ml/data/splits/track_b_combined.tsv",
+    "ml/data/clean/primevul_train_clean.parquet",
+    "ml/data/clean/bigvul_clean.parquet",
+    "ml/data/clean/primevul_validation.parquet"
+  ],
+  "splits": {
+    "track_a_primevul": {
+      "class_balance": {
+        "rows": 172223,
+        "label_0": 167762,
+        "label_1": 4461,
+        "positive_rate_pct": 2.5902,
+        "source_dataset_counts": {
+          "primevul": 172223
+        }
+      },
+      "length_distribution": {
+        "tokenizer": "regex_code_tokens_approx",
+        "approx_tokens": {
+          "min": 1,
+          "p10": 24.0,
+          "p25": 47.0,
+          "p50": 106.0,
+          "p75": 252.0,
+          "p90": 578.0,
+          "p95": 965.0,
+          "p99": 2849.56,
+          "max": 155679,
+          "mean": 282.29,
+          "pct_gt_128": 43.9686,
+          "pct_gt_256": 24.5896,
+          "pct_gt_512": 11.6761,
+          "pct_gt_1024": 4.5621
+        },
+        "char_length": {
+          "min": 5,
+          "p50": 478.0,
+          "p95": 4373.9,
+          "max": 484356,
+          "mean": 1295.5
+        }
+      },
+      "label_rate_by_length_quantile": [
+        {
+          "quantile": "Q1",
+          "token_min": 1,
+          "token_max": 39,
+          "rows": 35253,
+          "label_0": 35182,
+          "label_1": 71,
+          "positive_rate_pct": 0.2014
+        },
+        {
+          "quantile": "Q2",
+          "token_min": 40,
+          "token_max": 78,
+          "rows": 33969,
+          "label_0": 33773,
+          "label_1": 196,
+          "positive_rate_pct": 0.577
+        },
+        {
+          "quantile": "Q3",
+          "token_min": 79,
+          "token_max": 146,
+          "rows": 34160,
+          "label_0": 33762,
+          "label_1": 398,
+          "positive_rate_pct": 1.1651
+        },
+        {
+          "quantile": "Q4",
+          "token_min": 147,
+          "token_max": 317,
+          "rows": 34471,
+          "label_0": 33541,
+          "label_1": 930,
+          "positive_rate_pct": 2.6979
+        },
+        {
+          "quantile": "Q5",
+          "token_min": 318,
+          "token_max": 155679,
+          "rows": 34370,
+          "label_0": 31504,
+          "label_1": 2866,
+          "positive_rate_pct": 8.3387
+        }
+      ],
+      "projects": {
+        "total_unique_projects": 627,
+        "min_project_rows_threshold": 100,
+        "projects_meeting_min_rows": 214,
+        "top_projects_min_count": [
+          {
+            "project": "linux",
+            "project_key": "linux",
+            "rows": 43091,
+            "label_1": 899,
+            "positive_rate_pct": 2.0863,
+            "rows_share_pct": 25.0205,
+            "positives_share_pct": 20.1524
+          },
+          {
+            "project": "Chrome",
+            "project_key": "chrome",
+            "rows": 17405,
+            "label_1": 244,
+            "positive_rate_pct": 1.4019,
+            "rows_share_pct": 10.1061,
+            "positives_share_pct": 5.4696
+          },
+          {
+            "project": "ImageMagick",
+            "project_key": "imagemagick",
+            "rows": 4555,
+            "label_1": 305,
+            "positive_rate_pct": 6.6959,
+            "rows_share_pct": 2.6448,
+            "positives_share_pct": 6.837
+          },
+          {
+            "project": "php-src",
+            "project_key": "php-src",
+            "rows": 3793,
+            "label_1": 137,
+            "positive_rate_pct": 3.6119,
+            "rows_share_pct": 2.2024,
+            "positives_share_pct": 3.0711
+          },
+          {
+            "project": "Android",
+            "project_key": "android",
+            "rows": 3522,
+            "label_1": 138,
+            "positive_rate_pct": 3.9182,
+            "rows_share_pct": 2.045,
+            "positives_share_pct": 3.0935
+          },
+          {
+            "project": "qemu",
+            "project_key": "qemu",
+            "rows": 3258,
+            "label_1": 77,
+            "positive_rate_pct": 2.3634,
+            "rows_share_pct": 1.8917,
+            "positives_share_pct": 1.7261
+          },
+          {
+            "project": "linux-2.6",
+            "project_key": "linux-2.6",
+            "rows": 2825,
+            "label_1": 83,
+            "positive_rate_pct": 2.9381,
+            "rows_share_pct": 1.6403,
+            "positives_share_pct": 1.8606
+          },
+          {
+            "project": "CImg",
+            "project_key": "cimg",
+            "rows": 2789,
+            "label_1": 2,
+            "positive_rate_pct": 0.0717,
+            "rows_share_pct": 1.6194,
+            "positives_share_pct": 0.0448
+          },
+          {
+            "project": "gpac",
+            "project_key": "gpac",
+            "rows": 2774,
+            "label_1": 31,
+            "positive_rate_pct": 1.1175,
+            "rows_share_pct": 1.6107,
+            "positives_share_pct": 0.6949
+          },
+          {
+            "project": "openssl",
+            "project_key": "openssl",
+            "rows": 1839,
+            "label_1": 109,
+            "positive_rate_pct": 5.9271,
+            "rows_share_pct": 1.0678,
+            "positives_share_pct": 2.4434
+          },
+          {
+            "project": "radare2",
+            "project_key": "radare2",
+            "rows": 1714,
+            "label_1": 49,
+            "positive_rate_pct": 2.8588,
+            "rows_share_pct": 0.9952,
+            "positives_share_pct": 1.0984
+          },
+          {
+            "project": "poppler",
+            "project_key": "poppler",
+            "rows": 1654,
+            "label_1": 30,
+            "positive_rate_pct": 1.8138,
+            "rows_share_pct": 0.9604,
+            "positives_share_pct": 0.6725
+          },
+          {
+            "project": "exiv2",
+            "project_key": "exiv2",
+            "rows": 1631,
+            "label_1": 23,
+            "positive_rate_pct": 1.4102,
+            "rows_share_pct": 0.947,
+            "positives_share_pct": 0.5156
+          },
+          {
+            "project": "FFmpeg",
+            "project_key": "ffmpeg",
+            "rows": 1461,
+            "label_1": 53,
+            "positive_rate_pct": 3.6277,
+            "rows_share_pct": 0.8483,
+            "positives_share_pct": 1.1881
+          },
+          {
+            "project": "server",
+            "project_key": "server",
+            "rows": 1333,
+            "label_1": 8,
+            "positive_rate_pct": 0.6002,
+            "rows_share_pct": 0.774,
+            "positives_share_pct": 0.1793
+          }
+        ],
+        "top_10_by_rows": {
+          "positives_share_pct": 45.3934,
+          "rows_share_pct": 49.8487,
+          "total_rows": 85851,
+          "total_positives": 2025,
+          "projects": [
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 43091,
+              "label_1": 899,
+              "positive_rate_pct": 2.0863,
+              "rows_share_pct": 25.0205,
+              "positives_share_pct": 20.1524
+            },
+            {
+              "project": "Chrome",
+              "project_key": "chrome",
+              "rows": 17405,
+              "label_1": 244,
+              "positive_rate_pct": 1.4019,
+              "rows_share_pct": 10.1061,
+              "positives_share_pct": 5.4696
+            },
+            {
+              "project": "ImageMagick",
+              "project_key": "imagemagick",
+              "rows": 4555,
+              "label_1": 305,
+              "positive_rate_pct": 6.6959,
+              "rows_share_pct": 2.6448,
+              "positives_share_pct": 6.837
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 3793,
+              "label_1": 137,
+              "positive_rate_pct": 3.6119,
+              "rows_share_pct": 2.2024,
+              "positives_share_pct": 3.0711
+            },
+            {
+              "project": "Android",
+              "project_key": "android",
+              "rows": 3522,
+              "label_1": 138,
+              "positive_rate_pct": 3.9182,
+              "rows_share_pct": 2.045,
+              "positives_share_pct": 3.0935
+            },
+            {
+              "project": "qemu",
+              "project_key": "qemu",
+              "rows": 3258,
+              "label_1": 77,
+              "positive_rate_pct": 2.3634,
+              "rows_share_pct": 1.8917,
+              "positives_share_pct": 1.7261
+            },
+            {
+              "project": "linux-2.6",
+              "project_key": "linux-2.6",
+              "rows": 2825,
+              "label_1": 83,
+              "positive_rate_pct": 2.9381,
+              "rows_share_pct": 1.6403,
+              "positives_share_pct": 1.8606
+            },
+            {
+              "project": "CImg",
+              "project_key": "cimg",
+              "rows": 2789,
+              "label_1": 2,
+              "positive_rate_pct": 0.0717,
+              "rows_share_pct": 1.6194,
+              "positives_share_pct": 0.0448
+            },
+            {
+              "project": "gpac",
+              "project_key": "gpac",
+              "rows": 2774,
+              "label_1": 31,
+              "positive_rate_pct": 1.1175,
+              "rows_share_pct": 1.6107,
+              "positives_share_pct": 0.6949
+            },
+            {
+              "project": "openssl",
+              "project_key": "openssl",
+              "rows": 1839,
+              "label_1": 109,
+              "positive_rate_pct": 5.9271,
+              "rows_share_pct": 1.0678,
+              "positives_share_pct": 2.4434
+            }
+          ]
+        },
+        "top_10_by_positives": {
+          "positives_share_pct": 48.1058,
+          "total_positives": 2146,
+          "projects": [
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 43091,
+              "label_1": 899,
+              "positive_rate_pct": 2.0863,
+              "rows_share_pct": 25.0205,
+              "positives_share_pct": 20.1524
+            },
+            {
+              "project": "ImageMagick",
+              "project_key": "imagemagick",
+              "rows": 4555,
+              "label_1": 305,
+              "positive_rate_pct": 6.6959,
+              "rows_share_pct": 2.6448,
+              "positives_share_pct": 6.837
+            },
+            {
+              "project": "Chrome",
+              "project_key": "chrome",
+              "rows": 17405,
+              "label_1": 244,
+              "positive_rate_pct": 1.4019,
+              "rows_share_pct": 10.1061,
+              "positives_share_pct": 5.4696
+            },
+            {
+              "project": "Android",
+              "project_key": "android",
+              "rows": 3522,
+              "label_1": 138,
+              "positive_rate_pct": 3.9182,
+              "rows_share_pct": 2.045,
+              "positives_share_pct": 3.0935
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 3793,
+              "label_1": 137,
+              "positive_rate_pct": 3.6119,
+              "rows_share_pct": 2.2024,
+              "positives_share_pct": 3.0711
+            },
+            {
+              "project": "openssl",
+              "project_key": "openssl",
+              "rows": 1839,
+              "label_1": 109,
+              "positive_rate_pct": 5.9271,
+              "rows_share_pct": 1.0678,
+              "positives_share_pct": 2.4434
+            },
+            {
+              "project": "linux-2.6",
+              "project_key": "linux-2.6",
+              "rows": 2825,
+              "label_1": 83,
+              "positive_rate_pct": 2.9381,
+              "rows_share_pct": 1.6403,
+              "positives_share_pct": 1.8606
+            },
+            {
+              "project": "ImageMagick6",
+              "project_key": "imagemagick6",
+              "rows": 676,
+              "label_1": 78,
+              "positive_rate_pct": 11.5385,
+              "rows_share_pct": 0.3925,
+              "positives_share_pct": 1.7485
+            },
+            {
+              "project": "qemu",
+              "project_key": "qemu",
+              "rows": 3258,
+              "label_1": 77,
+              "positive_rate_pct": 2.3634,
+              "rows_share_pct": 1.8917,
+              "positives_share_pct": 1.7261
+            },
+            {
+              "project": "tensorflow",
+              "project_key": "tensorflow",
+              "rows": 1089,
+              "label_1": 76,
+              "positive_rate_pct": 6.9789,
+              "rows_share_pct": 0.6323,
+              "positives_share_pct": 1.7037
+            }
+          ]
+        }
+      },
+      "commit_groups": {
+        "group_count": 5267,
+        "singleton_groups": 611,
+        "groups_gt_1": 4656,
+        "groups_gt_1_with_positive": 3733,
+        "groups_gt_3_with_positive": 3160,
+        "mean_group_size": 32.699,
+        "median_group_size": 14.0,
+        "p95_group_size": 119.7,
+        "max_group_size": 2227
+      },
+      "near_identical_safe_siblings": {
+        "similarity_method": "regex_token_sequence_matcher_within_project_commit",
+        "total_positives": 4461,
+        "positives_in_mixed_commits": 3976,
+        "positives_in_mixed_commits_pct": 89.128,
+        "positives_with_near_identical_safe_sibling_ge_80": 3237,
+        "positives_with_near_identical_safe_sibling_pct_80": 72.5622,
+        "positives_with_near_identical_safe_sibling_ge_90": 2868,
+        "positives_with_near_identical_safe_sibling_pct_90": 64.2905
+      },
+      "cwe": {
+        "rows_with_cwe": 148157,
+        "rows_with_cwe_pct": 86.0263,
+        "positives_with_cwe": 4461,
+        "pct_positives_with_cwe": 100.0,
+        "negatives_with_cwe": 143696,
+        "unique_cwe_count": 120,
+        "top_cwes": [
+          {
+            "cwe": "CWE-119",
+            "rows": 17354,
+            "label_1": 617,
+            "share_of_positives_with_cwe_pct": 13.831
+          },
+          {
+            "cwe": "CWE-125",
+            "rows": 13283,
+            "label_1": 470,
+            "share_of_positives_with_cwe_pct": 10.5358
+          },
+          {
+            "cwe": "CWE-20",
+            "rows": 13509,
+            "label_1": 393,
+            "share_of_positives_with_cwe_pct": 8.8097
+          },
+          {
+            "cwe": "CWE-787",
+            "rows": 11199,
+            "label_1": 302,
+            "share_of_positives_with_cwe_pct": 6.7698
+          },
+          {
+            "cwe": "CWE-476",
+            "rows": 9130,
+            "label_1": 258,
+            "share_of_positives_with_cwe_pct": 5.7835
+          },
+          {
+            "cwe": "CWE-200",
+            "rows": 7702,
+            "label_1": 255,
+            "share_of_positives_with_cwe_pct": 5.7162
+          },
+          {
+            "cwe": "CWE-416",
+            "rows": 9457,
+            "label_1": 210,
+            "share_of_positives_with_cwe_pct": 4.7075
+          },
+          {
+            "cwe": "CWE-190",
+            "rows": 5137,
+            "label_1": 170,
+            "share_of_positives_with_cwe_pct": 3.8108
+          },
+          {
+            "cwe": "CWE-399",
+            "rows": 5203,
+            "label_1": 166,
+            "share_of_positives_with_cwe_pct": 3.7211
+          },
+          {
+            "cwe": "CWE-264",
+            "rows": 7554,
+            "label_1": 153,
+            "share_of_positives_with_cwe_pct": 3.4297
+          },
+          {
+            "cwe": "CWE-189",
+            "rows": 5540,
+            "label_1": 148,
+            "share_of_positives_with_cwe_pct": 3.3176
+          },
+          {
+            "cwe": "CWE-703",
+            "rows": 4831,
+            "label_1": 144,
+            "share_of_positives_with_cwe_pct": 3.228
+          },
+          {
+            "cwe": "CWE-401",
+            "rows": 3299,
+            "label_1": 94,
+            "share_of_positives_with_cwe_pct": 2.1072
+          },
+          {
+            "cwe": "CWE-362",
+            "rows": 3871,
+            "label_1": 77,
+            "share_of_positives_with_cwe_pct": 1.7261
+          },
+          {
+            "cwe": "CWE-772",
+            "rows": 1354,
+            "label_1": 77,
+            "share_of_positives_with_cwe_pct": 1.7261
+          }
+        ]
+      }
+    },
+    "track_b_combined": {
+      "class_balance": {
+        "rows": 255171,
+        "label_0": 244511,
+        "label_1": 10660,
+        "positive_rate_pct": 4.1776,
+        "source_dataset_counts": {
+          "bigvul": 82948,
+          "primevul": 172223
+        }
+      },
+      "length_distribution": {
+        "tokenizer": "regex_code_tokens_approx",
+        "approx_tokens": {
+          "min": 1,
+          "p10": 22.0,
+          "p25": 41.0,
+          "p50": 91.0,
+          "p75": 216.0,
+          "p90": 496.0,
+          "p95": 828.0,
+          "p99": 2403.3,
+          "max": 155679,
+          "mean": 240.86,
+          "pct_gt_128": 39.2697,
+          "pct_gt_256": 21.1098,
+          "pct_gt_512": 9.6261,
+          "pct_gt_1024": 3.6293
+        },
+        "char_length": {
+          "min": 5,
+          "p50": 433.0,
+          "p95": 3822.5,
+          "max": 484356,
+          "mean": 1128.47
+        }
+      },
+      "label_rate_by_length_quantile": [
+        {
+          "quantile": "Q1",
+          "token_min": 1,
+          "token_max": 34,
+          "rows": 52184,
+          "label_0": 51514,
+          "label_1": 670,
+          "positive_rate_pct": 1.2839
+        },
+        {
+          "quantile": "Q2",
+          "token_min": 35,
+          "token_max": 67,
+          "rows": 50251,
+          "label_0": 49224,
+          "label_1": 1027,
+          "positive_rate_pct": 2.0437
+        },
+        {
+          "quantile": "Q3",
+          "token_min": 68,
+          "token_max": 125,
+          "rows": 50730,
+          "label_0": 49309,
+          "label_1": 1421,
+          "positive_rate_pct": 2.8011
+        },
+        {
+          "quantile": "Q4",
+          "token_min": 126,
+          "token_max": 271,
+          "rows": 51136,
+          "label_0": 48780,
+          "label_1": 2356,
+          "positive_rate_pct": 4.6073
+        },
+        {
+          "quantile": "Q5",
+          "token_min": 272,
+          "token_max": 155679,
+          "rows": 50870,
+          "label_0": 45684,
+          "label_1": 5186,
+          "positive_rate_pct": 10.1946
+        }
+      ],
+      "projects": {
+        "total_unique_projects": 672,
+        "min_project_rows_threshold": 100,
+        "projects_meeting_min_rows": 237,
+        "top_projects_min_count": [
+          {
+            "project": "Chrome",
+            "project_key": "chrome",
+            "rows": 67828,
+            "label_1": 3178,
+            "positive_rate_pct": 4.6854,
+            "rows_share_pct": 26.5814,
+            "positives_share_pct": 29.8124
+          },
+          {
+            "project": "linux",
+            "project_key": "linux",
+            "rows": 56328,
+            "label_1": 1764,
+            "positive_rate_pct": 3.1317,
+            "rows_share_pct": 22.0746,
+            "positives_share_pct": 16.5478
+          },
+          {
+            "project": "Android",
+            "project_key": "android",
+            "rows": 7380,
+            "label_1": 915,
+            "positive_rate_pct": 12.3984,
+            "rows_share_pct": 2.8922,
+            "positives_share_pct": 8.5835
+          },
+          {
+            "project": "ImageMagick",
+            "project_key": "imagemagick",
+            "rows": 4961,
+            "label_1": 431,
+            "positive_rate_pct": 8.6878,
+            "rows_share_pct": 1.9442,
+            "positives_share_pct": 4.0432
+          },
+          {
+            "project": "php-src",
+            "project_key": "php-src",
+            "rows": 4361,
+            "label_1": 213,
+            "positive_rate_pct": 4.8842,
+            "rows_share_pct": 1.7091,
+            "positives_share_pct": 1.9981
+          },
+          {
+            "project": "qemu",
+            "project_key": "qemu",
+            "rows": 3523,
+            "label_1": 107,
+            "positive_rate_pct": 3.0372,
+            "rows_share_pct": 1.3806,
+            "positives_share_pct": 1.0038
+          },
+          {
+            "project": "linux-2.6",
+            "project_key": "linux-2.6",
+            "rows": 2825,
+            "label_1": 83,
+            "positive_rate_pct": 2.9381,
+            "rows_share_pct": 1.1071,
+            "positives_share_pct": 0.7786
+          },
+          {
+            "project": "CImg",
+            "project_key": "cimg",
+            "rows": 2789,
+            "label_1": 2,
+            "positive_rate_pct": 0.0717,
+            "rows_share_pct": 1.093,
+            "positives_share_pct": 0.0188
+          },
+          {
+            "project": "gpac",
+            "project_key": "gpac",
+            "rows": 2783,
+            "label_1": 36,
+            "positive_rate_pct": 1.2936,
+            "rows_share_pct": 1.0906,
+            "positives_share_pct": 0.3377
+          },
+          {
+            "project": "openssl",
+            "project_key": "openssl",
+            "rows": 2535,
+            "label_1": 191,
+            "positive_rate_pct": 7.5345,
+            "rows_share_pct": 0.9935,
+            "positives_share_pct": 1.7917
+          },
+          {
+            "project": "radare2",
+            "project_key": "radare2",
+            "rows": 2059,
+            "label_1": 79,
+            "positive_rate_pct": 3.8368,
+            "rows_share_pct": 0.8069,
+            "positives_share_pct": 0.7411
+          },
+          {
+            "project": "php",
+            "project_key": "php",
+            "rows": 1826,
+            "label_1": 94,
+            "positive_rate_pct": 5.1479,
+            "rows_share_pct": 0.7156,
+            "positives_share_pct": 0.8818
+          },
+          {
+            "project": "poppler",
+            "project_key": "poppler",
+            "rows": 1794,
+            "label_1": 53,
+            "positive_rate_pct": 2.9543,
+            "rows_share_pct": 0.7031,
+            "positives_share_pct": 0.4972
+          },
+          {
+            "project": "FFmpeg",
+            "project_key": "ffmpeg",
+            "rows": 1656,
+            "label_1": 76,
+            "positive_rate_pct": 4.5894,
+            "rows_share_pct": 0.649,
+            "positives_share_pct": 0.7129
+          },
+          {
+            "project": "exiv2",
+            "project_key": "exiv2",
+            "rows": 1631,
+            "label_1": 23,
+            "positive_rate_pct": 1.4102,
+            "rows_share_pct": 0.6392,
+            "positives_share_pct": 0.2158
+          }
+        ],
+        "top_10_by_rows": {
+          "positives_share_pct": 64.9156,
+          "rows_share_pct": 60.8662,
+          "total_rows": 155313,
+          "total_positives": 6920,
+          "projects": [
+            {
+              "project": "Chrome",
+              "project_key": "chrome",
+              "rows": 67828,
+              "label_1": 3178,
+              "positive_rate_pct": 4.6854,
+              "rows_share_pct": 26.5814,
+              "positives_share_pct": 29.8124
+            },
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 56328,
+              "label_1": 1764,
+              "positive_rate_pct": 3.1317,
+              "rows_share_pct": 22.0746,
+              "positives_share_pct": 16.5478
+            },
+            {
+              "project": "Android",
+              "project_key": "android",
+              "rows": 7380,
+              "label_1": 915,
+              "positive_rate_pct": 12.3984,
+              "rows_share_pct": 2.8922,
+              "positives_share_pct": 8.5835
+            },
+            {
+              "project": "ImageMagick",
+              "project_key": "imagemagick",
+              "rows": 4961,
+              "label_1": 431,
+              "positive_rate_pct": 8.6878,
+              "rows_share_pct": 1.9442,
+              "positives_share_pct": 4.0432
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 4361,
+              "label_1": 213,
+              "positive_rate_pct": 4.8842,
+              "rows_share_pct": 1.7091,
+              "positives_share_pct": 1.9981
+            },
+            {
+              "project": "qemu",
+              "project_key": "qemu",
+              "rows": 3523,
+              "label_1": 107,
+              "positive_rate_pct": 3.0372,
+              "rows_share_pct": 1.3806,
+              "positives_share_pct": 1.0038
+            },
+            {
+              "project": "linux-2.6",
+              "project_key": "linux-2.6",
+              "rows": 2825,
+              "label_1": 83,
+              "positive_rate_pct": 2.9381,
+              "rows_share_pct": 1.1071,
+              "positives_share_pct": 0.7786
+            },
+            {
+              "project": "CImg",
+              "project_key": "cimg",
+              "rows": 2789,
+              "label_1": 2,
+              "positive_rate_pct": 0.0717,
+              "rows_share_pct": 1.093,
+              "positives_share_pct": 0.0188
+            },
+            {
+              "project": "gpac",
+              "project_key": "gpac",
+              "rows": 2783,
+              "label_1": 36,
+              "positive_rate_pct": 1.2936,
+              "rows_share_pct": 1.0906,
+              "positives_share_pct": 0.3377
+            },
+            {
+              "project": "openssl",
+              "project_key": "openssl",
+              "rows": 2535,
+              "label_1": 191,
+              "positive_rate_pct": 7.5345,
+              "rows_share_pct": 0.9935,
+              "positives_share_pct": 1.7917
+            }
+          ]
+        },
+        "top_10_by_positives": {
+          "positives_share_pct": 66.7636,
+          "total_positives": 7117,
+          "projects": [
+            {
+              "project": "Chrome",
+              "project_key": "chrome",
+              "rows": 67828,
+              "label_1": 3178,
+              "positive_rate_pct": 4.6854,
+              "rows_share_pct": 26.5814,
+              "positives_share_pct": 29.8124
+            },
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 56328,
+              "label_1": 1764,
+              "positive_rate_pct": 3.1317,
+              "rows_share_pct": 22.0746,
+              "positives_share_pct": 16.5478
+            },
+            {
+              "project": "Android",
+              "project_key": "android",
+              "rows": 7380,
+              "label_1": 915,
+              "positive_rate_pct": 12.3984,
+              "rows_share_pct": 2.8922,
+              "positives_share_pct": 8.5835
+            },
+            {
+              "project": "ImageMagick",
+              "project_key": "imagemagick",
+              "rows": 4961,
+              "label_1": 431,
+              "positive_rate_pct": 8.6878,
+              "rows_share_pct": 1.9442,
+              "positives_share_pct": 4.0432
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 4361,
+              "label_1": 213,
+              "positive_rate_pct": 4.8842,
+              "rows_share_pct": 1.7091,
+              "positives_share_pct": 1.9981
+            },
+            {
+              "project": "openssl",
+              "project_key": "openssl",
+              "rows": 2535,
+              "label_1": 191,
+              "positive_rate_pct": 7.5345,
+              "rows_share_pct": 0.9935,
+              "positives_share_pct": 1.7917
+            },
+            {
+              "project": "tcpdump",
+              "project_key": "tcpdump",
+              "rows": 704,
+              "label_1": 127,
+              "positive_rate_pct": 18.0398,
+              "rows_share_pct": 0.2759,
+              "positives_share_pct": 1.1914
+            },
+            {
+              "project": "qemu",
+              "project_key": "qemu",
+              "rows": 3523,
+              "label_1": 107,
+              "positive_rate_pct": 3.0372,
+              "rows_share_pct": 1.3806,
+              "positives_share_pct": 1.0038
+            },
+            {
+              "project": "krb5",
+              "project_key": "krb5",
+              "rows": 768,
+              "label_1": 97,
+              "positive_rate_pct": 12.6302,
+              "rows_share_pct": 0.301,
+              "positives_share_pct": 0.9099
+            },
+            {
+              "project": "php",
+              "project_key": "php",
+              "rows": 1826,
+              "label_1": 94,
+              "positive_rate_pct": 5.1479,
+              "rows_share_pct": 0.7156,
+              "positives_share_pct": 0.8818
+            }
+          ]
+        }
+      },
+      "commit_groups": {
+        "group_count": 6591,
+        "singleton_groups": 599,
+        "groups_gt_1": 5992,
+        "groups_gt_1_with_positive": 4935,
+        "groups_gt_3_with_positive": 4304,
+        "mean_group_size": 38.715,
+        "median_group_size": 17.0,
+        "p95_group_size": 141.0,
+        "max_group_size": 2227
+      },
+      "near_identical_safe_siblings": {
+        "similarity_method": "regex_token_sequence_matcher_within_project_commit",
+        "total_positives": 10660,
+        "positives_in_mixed_commits": 9982,
+        "positives_in_mixed_commits_pct": 93.6398,
+        "positives_with_near_identical_safe_sibling_ge_80": 4122,
+        "positives_with_near_identical_safe_sibling_pct_80": 38.6679,
+        "positives_with_near_identical_safe_sibling_ge_90": 3531,
+        "positives_with_near_identical_safe_sibling_pct_90": 33.1238
+      },
+      "cwe": {
+        "rows_with_cwe": 210058,
+        "rows_with_cwe_pct": 82.3205,
+        "positives_with_cwe": 9041,
+        "pct_positives_with_cwe": 84.8124,
+        "negatives_with_cwe": 201017,
+        "unique_cwe_count": 128,
+        "top_cwes": [
+          {
+            "cwe": "CWE-119",
+            "rows": 27832,
+            "label_1": 1755,
+            "share_of_positives_with_cwe_pct": 19.4116
+          },
+          {
+            "cwe": "CWE-20",
+            "rows": 23106,
+            "label_1": 1051,
+            "share_of_positives_with_cwe_pct": 11.6248
+          },
+          {
+            "cwe": "CWE-125",
+            "rows": 15052,
+            "label_1": 679,
+            "share_of_positives_with_cwe_pct": 7.5102
+          },
+          {
+            "cwe": "CWE-399",
+            "rows": 13712,
+            "label_1": 629,
+            "share_of_positives_with_cwe_pct": 6.9572
+          },
+          {
+            "cwe": "CWE-200",
+            "rows": 10634,
+            "label_1": 486,
+            "share_of_positives_with_cwe_pct": 5.3755
+          },
+          {
+            "cwe": "CWE-264",
+            "rows": 12324,
+            "label_1": 440,
+            "share_of_positives_with_cwe_pct": 4.8667
+          },
+          {
+            "cwe": "CWE-787",
+            "rows": 12052,
+            "label_1": 401,
+            "share_of_positives_with_cwe_pct": 4.4354
+          },
+          {
+            "cwe": "CWE-416",
+            "rows": 13816,
+            "label_1": 379,
+            "share_of_positives_with_cwe_pct": 4.192
+          },
+          {
+            "cwe": "CWE-476",
+            "rows": 10380,
+            "label_1": 336,
+            "share_of_positives_with_cwe_pct": 3.7164
+          },
+          {
+            "cwe": "CWE-189",
+            "rows": 7446,
+            "label_1": 313,
+            "share_of_positives_with_cwe_pct": 3.462
+          },
+          {
+            "cwe": "CWE-190",
+            "rows": 6021,
+            "label_1": 285,
+            "share_of_positives_with_cwe_pct": 3.1523
+          },
+          {
+            "cwe": "CWE-362",
+            "rows": 6643,
+            "label_1": 246,
+            "share_of_positives_with_cwe_pct": 2.7209
+          },
+          {
+            "cwe": "CWE-284",
+            "rows": 3176,
+            "label_1": 170,
+            "share_of_positives_with_cwe_pct": 1.8803
+          },
+          {
+            "cwe": "CWE-703",
+            "rows": 4831,
+            "label_1": 144,
+            "share_of_positives_with_cwe_pct": 1.5927
+          },
+          {
+            "cwe": "CWE-310",
+            "rows": 2054,
+            "label_1": 120,
+            "share_of_positives_with_cwe_pct": 1.3273
+          }
+        ]
+      }
+    },
+    "primevul_validation": {
+      "class_balance": {
+        "rows": 23948,
+        "label_0": 23355,
+        "label_1": 593,
+        "positive_rate_pct": 2.4762,
+        "source_dataset_counts": {
+          "primevul": 23948
+        }
+      },
+      "length_distribution": {
+        "tokenizer": "regex_code_tokens_approx",
+        "approx_tokens": {
+          "min": 5,
+          "p10": 25.0,
+          "p25": 51.0,
+          "p50": 116.0,
+          "p75": 264.0,
+          "p90": 581.0,
+          "p95": 940.65,
+          "p99": 2569.0,
+          "max": 18305,
+          "mean": 272.52,
+          "pct_gt_128": 46.4131,
+          "pct_gt_256": 25.7809,
+          "pct_gt_512": 11.8131,
+          "pct_gt_1024": 4.3845
+        },
+        "char_length": {
+          "min": 13,
+          "p50": 503.0,
+          "p95": 4277.9,
+          "max": 106112,
+          "mean": 1232.91
+        }
+      },
+      "label_rate_by_length_quantile": [
+        {
+          "quantile": "Q1",
+          "token_min": 5,
+          "token_max": 41,
+          "rows": 4790,
+          "label_0": 4781,
+          "label_1": 9,
+          "positive_rate_pct": 0.1879
+        },
+        {
+          "quantile": "Q2",
+          "token_min": 42,
+          "token_max": 85,
+          "rows": 4829,
+          "label_0": 4792,
+          "label_1": 37,
+          "positive_rate_pct": 0.7662
+        },
+        {
+          "quantile": "Q3",
+          "token_min": 86,
+          "token_max": 156,
+          "rows": 4771,
+          "label_0": 4706,
+          "label_1": 65,
+          "positive_rate_pct": 1.3624
+        },
+        {
+          "quantile": "Q4",
+          "token_min": 157,
+          "token_max": 328,
+          "rows": 4777,
+          "label_0": 4651,
+          "label_1": 126,
+          "positive_rate_pct": 2.6376
+        },
+        {
+          "quantile": "Q5",
+          "token_min": 329,
+          "token_max": 18305,
+          "rows": 4781,
+          "label_0": 4425,
+          "label_1": 356,
+          "positive_rate_pct": 7.4461
+        }
+      ],
+      "projects": {
+        "total_unique_projects": 217,
+        "min_project_rows_threshold": 100,
+        "projects_meeting_min_rows": 46,
+        "top_projects_min_count": [
+          {
+            "project": "linux",
+            "project_key": "linux",
+            "rows": 6499,
+            "label_1": 80,
+            "positive_rate_pct": 1.231,
+            "rows_share_pct": 27.138,
+            "positives_share_pct": 13.4907
+          },
+          {
+            "project": "server",
+            "project_key": "server",
+            "rows": 916,
+            "label_1": 2,
+            "positive_rate_pct": 0.2183,
+            "rows_share_pct": 3.825,
+            "positives_share_pct": 0.3373
+          },
+          {
+            "project": "hhvm",
+            "project_key": "hhvm",
+            "rows": 906,
+            "label_1": 5,
+            "positive_rate_pct": 0.5519,
+            "rows_share_pct": 3.7832,
+            "positives_share_pct": 0.8432
+          },
+          {
+            "project": "gpac",
+            "project_key": "gpac",
+            "rows": 861,
+            "label_1": 28,
+            "positive_rate_pct": 3.252,
+            "rows_share_pct": 3.5953,
+            "positives_share_pct": 4.7218
+          },
+          {
+            "project": "tensorflow",
+            "project_key": "tensorflow",
+            "rows": 656,
+            "label_1": 80,
+            "positive_rate_pct": 12.1951,
+            "rows_share_pct": 2.7393,
+            "positives_share_pct": 13.4907
+          },
+          {
+            "project": "mongo",
+            "project_key": "mongo",
+            "rows": 617,
+            "label_1": 0,
+            "positive_rate_pct": 0.0,
+            "rows_share_pct": 2.5764,
+            "positives_share_pct": 0.0
+          },
+          {
+            "project": "FreeRDP",
+            "project_key": "freerdp",
+            "rows": 462,
+            "label_1": 20,
+            "positive_rate_pct": 4.329,
+            "rows_share_pct": 1.9292,
+            "positives_share_pct": 3.3727
+          },
+          {
+            "project": "php-src",
+            "project_key": "php-src",
+            "rows": 449,
+            "label_1": 19,
+            "positive_rate_pct": 4.2316,
+            "rows_share_pct": 1.8749,
+            "positives_share_pct": 3.204
+          },
+          {
+            "project": "vim",
+            "project_key": "vim",
+            "rows": 447,
+            "label_1": 7,
+            "positive_rate_pct": 1.566,
+            "rows_share_pct": 1.8665,
+            "positives_share_pct": 1.1804
+          },
+          {
+            "project": "radare2",
+            "project_key": "radare2",
+            "rows": 423,
+            "label_1": 2,
+            "positive_rate_pct": 0.4728,
+            "rows_share_pct": 1.7663,
+            "positives_share_pct": 0.3373
+          },
+          {
+            "project": "sqlite",
+            "project_key": "sqlite",
+            "rows": 383,
+            "label_1": 10,
+            "positive_rate_pct": 2.611,
+            "rows_share_pct": 1.5993,
+            "positives_share_pct": 1.6863
+          },
+          {
+            "project": "Chrome",
+            "project_key": "chrome",
+            "rows": 378,
+            "label_1": 0,
+            "positive_rate_pct": 0.0,
+            "rows_share_pct": 1.5784,
+            "positives_share_pct": 0.0
+          },
+          {
+            "project": "ceph",
+            "project_key": "ceph",
+            "rows": 371,
+            "label_1": 7,
+            "positive_rate_pct": 1.8868,
+            "rows_share_pct": 1.5492,
+            "positives_share_pct": 1.1804
+          },
+          {
+            "project": "bash",
+            "project_key": "bash",
+            "rows": 315,
+            "label_1": 1,
+            "positive_rate_pct": 0.3175,
+            "rows_share_pct": 1.3153,
+            "positives_share_pct": 0.1686
+          },
+          {
+            "project": "linux-2.6",
+            "project_key": "linux-2.6",
+            "rows": 274,
+            "label_1": 11,
+            "positive_rate_pct": 4.0146,
+            "rows_share_pct": 1.1441,
+            "positives_share_pct": 1.855
+          }
+        ],
+        "top_10_by_rows": {
+          "positives_share_pct": 40.9781,
+          "rows_share_pct": 51.094,
+          "total_rows": 12236,
+          "total_positives": 243,
+          "projects": [
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 6499,
+              "label_1": 80,
+              "positive_rate_pct": 1.231,
+              "rows_share_pct": 27.138,
+              "positives_share_pct": 13.4907
+            },
+            {
+              "project": "server",
+              "project_key": "server",
+              "rows": 916,
+              "label_1": 2,
+              "positive_rate_pct": 0.2183,
+              "rows_share_pct": 3.825,
+              "positives_share_pct": 0.3373
+            },
+            {
+              "project": "hhvm",
+              "project_key": "hhvm",
+              "rows": 906,
+              "label_1": 5,
+              "positive_rate_pct": 0.5519,
+              "rows_share_pct": 3.7832,
+              "positives_share_pct": 0.8432
+            },
+            {
+              "project": "gpac",
+              "project_key": "gpac",
+              "rows": 861,
+              "label_1": 28,
+              "positive_rate_pct": 3.252,
+              "rows_share_pct": 3.5953,
+              "positives_share_pct": 4.7218
+            },
+            {
+              "project": "tensorflow",
+              "project_key": "tensorflow",
+              "rows": 656,
+              "label_1": 80,
+              "positive_rate_pct": 12.1951,
+              "rows_share_pct": 2.7393,
+              "positives_share_pct": 13.4907
+            },
+            {
+              "project": "mongo",
+              "project_key": "mongo",
+              "rows": 617,
+              "label_1": 0,
+              "positive_rate_pct": 0.0,
+              "rows_share_pct": 2.5764,
+              "positives_share_pct": 0.0
+            },
+            {
+              "project": "FreeRDP",
+              "project_key": "freerdp",
+              "rows": 462,
+              "label_1": 20,
+              "positive_rate_pct": 4.329,
+              "rows_share_pct": 1.9292,
+              "positives_share_pct": 3.3727
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 449,
+              "label_1": 19,
+              "positive_rate_pct": 4.2316,
+              "rows_share_pct": 1.8749,
+              "positives_share_pct": 3.204
+            },
+            {
+              "project": "vim",
+              "project_key": "vim",
+              "rows": 447,
+              "label_1": 7,
+              "positive_rate_pct": 1.566,
+              "rows_share_pct": 1.8665,
+              "positives_share_pct": 1.1804
+            },
+            {
+              "project": "radare2",
+              "project_key": "radare2",
+              "rows": 423,
+              "label_1": 2,
+              "positive_rate_pct": 0.4728,
+              "rows_share_pct": 1.7663,
+              "positives_share_pct": 0.3373
+            }
+          ]
+        },
+        "top_10_by_positives": {
+          "positives_share_pct": 47.7234,
+          "total_positives": 283,
+          "projects": [
+            {
+              "project": "linux",
+              "project_key": "linux",
+              "rows": 6499,
+              "label_1": 80,
+              "positive_rate_pct": 1.231,
+              "rows_share_pct": 27.138,
+              "positives_share_pct": 13.4907
+            },
+            {
+              "project": "tensorflow",
+              "project_key": "tensorflow",
+              "rows": 656,
+              "label_1": 80,
+              "positive_rate_pct": 12.1951,
+              "rows_share_pct": 2.7393,
+              "positives_share_pct": 13.4907
+            },
+            {
+              "project": "gpac",
+              "project_key": "gpac",
+              "rows": 861,
+              "label_1": 28,
+              "positive_rate_pct": 3.252,
+              "rows_share_pct": 3.5953,
+              "positives_share_pct": 4.7218
+            },
+            {
+              "project": "FreeRDP",
+              "project_key": "freerdp",
+              "rows": 462,
+              "label_1": 20,
+              "positive_rate_pct": 4.329,
+              "rows_share_pct": 1.9292,
+              "positives_share_pct": 3.3727
+            },
+            {
+              "project": "php-src",
+              "project_key": "php-src",
+              "rows": 449,
+              "label_1": 19,
+              "positive_rate_pct": 4.2316,
+              "rows_share_pct": 1.8749,
+              "positives_share_pct": 3.204
+            },
+            {
+              "project": "ImageMagick",
+              "project_key": "imagemagick",
+              "rows": 156,
+              "label_1": 15,
+              "positive_rate_pct": 9.6154,
+              "rows_share_pct": 0.6514,
+              "positives_share_pct": 2.5295
+            },
+            {
+              "project": "linux-2.6",
+              "project_key": "linux-2.6",
+              "rows": 274,
+              "label_1": 11,
+              "positive_rate_pct": 4.0146,
+              "rows_share_pct": 1.1441,
+              "positives_share_pct": 1.855
+            },
+            {
+              "project": "sqlite",
+              "project_key": "sqlite",
+              "rows": 383,
+              "label_1": 10,
+              "positive_rate_pct": 2.611,
+              "rows_share_pct": 1.5993,
+              "positives_share_pct": 1.6863
+            },
+            {
+              "project": "ImageMagick6",
+              "project_key": "imagemagick6",
+              "rows": 187,
+              "label_1": 10,
+              "positive_rate_pct": 5.3476,
+              "rows_share_pct": 0.7809,
+              "positives_share_pct": 1.6863
+            },
+            {
+              "project": "asylo",
+              "project_key": "asylo",
+              "rows": 118,
+              "label_1": 10,
+              "positive_rate_pct": 8.4746,
+              "rows_share_pct": 0.4927,
+              "positives_share_pct": 1.6863
+            }
+          ]
+        }
+      },
+      "commit_groups": {
+        "group_count": 694,
+        "singleton_groups": 82,
+        "groups_gt_1": 612,
+        "groups_gt_1_with_positive": 504,
+        "groups_gt_3_with_positive": 413,
+        "mean_group_size": 34.507,
+        "median_group_size": 14.0,
+        "p95_group_size": 123.7,
+        "max_group_size": 851
+      },
+      "near_identical_safe_siblings": {
+        "similarity_method": "regex_token_sequence_matcher_within_project_commit",
+        "total_positives": 593,
+        "positives_in_mixed_commits": 525,
+        "positives_in_mixed_commits_pct": 88.5329,
+        "positives_with_near_identical_safe_sibling_ge_80": 436,
+        "positives_with_near_identical_safe_sibling_pct_80": 73.5245,
+        "positives_with_near_identical_safe_sibling_ge_90": 377,
+        "positives_with_near_identical_safe_sibling_pct_90": 63.575
+      },
+      "cwe": {
+        "rows_with_cwe": 20174,
+        "rows_with_cwe_pct": 84.2409,
+        "positives_with_cwe": 593,
+        "pct_positives_with_cwe": 100.0,
+        "negatives_with_cwe": 19581,
+        "unique_cwe_count": 71,
+        "top_cwes": [
+          {
+            "cwe": "CWE-787",
+            "rows": 3141,
+            "label_1": 96,
+            "share_of_positives_with_cwe_pct": 16.1889
+          },
+          {
+            "cwe": "CWE-125",
+            "rows": 2229,
+            "label_1": 80,
+            "share_of_positives_with_cwe_pct": 13.4907
+          },
+          {
+            "cwe": "CWE-476",
+            "rows": 1464,
+            "label_1": 54,
+            "share_of_positives_with_cwe_pct": 9.1062
+          },
+          {
+            "cwe": "CWE-703",
+            "rows": 1040,
+            "label_1": 47,
+            "share_of_positives_with_cwe_pct": 7.9258
+          },
+          {
+            "cwe": "CWE-369",
+            "rows": 419,
+            "label_1": 38,
+            "share_of_positives_with_cwe_pct": 6.4081
+          },
+          {
+            "cwe": "CWE-416",
+            "rows": 1406,
+            "label_1": 28,
+            "share_of_positives_with_cwe_pct": 4.7218
+          },
+          {
+            "cwe": "CWE-190",
+            "rows": 1791,
+            "label_1": 27,
+            "share_of_positives_with_cwe_pct": 4.5531
+          },
+          {
+            "cwe": "CWE-200",
+            "rows": 365,
+            "label_1": 20,
+            "share_of_positives_with_cwe_pct": 3.3727
+          },
+          {
+            "cwe": "CWE-119",
+            "rows": 955,
+            "label_1": 19,
+            "share_of_positives_with_cwe_pct": 3.204
+          },
+          {
+            "cwe": "CWE-401",
+            "rows": 839,
+            "label_1": 14,
+            "share_of_positives_with_cwe_pct": 2.3609
+          },
+          {
+            "cwe": "CWE-120",
+            "rows": 246,
+            "label_1": 12,
+            "share_of_positives_with_cwe_pct": 2.0236
+          },
+          {
+            "cwe": "CWE-20",
+            "rows": 370,
+            "label_1": 11,
+            "share_of_positives_with_cwe_pct": 1.855
+          },
+          {
+            "cwe": "CWE-617",
+            "rows": 721,
+            "label_1": 9,
+            "share_of_positives_with_cwe_pct": 1.5177
+          },
+          {
+            "cwe": "CWE-415",
+            "rows": 461,
+            "label_1": 8,
+            "share_of_positives_with_cwe_pct": 1.3491
+          },
+          {
+            "cwe": "CWE-362",
+            "rows": 478,
+            "label_1": 7,
+            "share_of_positives_with_cwe_pct": 1.1804
+          }
+        ]
+      }
+    }
+  },
+  "spot_check": {
+    "source_track": "track_b_combined",
+    "sampling_method": "sha256_seed_id",
+    "seed": 42,
+    "vulnerable_count": 30,
+    "safe_count": 10,
+    "output_file": "results/raw/spot_check_train_40.md",
+    "vulnerable_sample_ids": [
+      "bigvul:train:130928",
+      "bigvul:train:99435",
+      "primevul:train:209001",
+      "bigvul:train:2177",
+      "primevul:train:212956",
+      "primevul:train:215372",
+      "primevul:train:1717",
+      "bigvul:train:81611",
+      "bigvul:validation:8084",
+      "primevul:train:195687",
+      "bigvul:train:18691",
+      "bigvul:train:104368",
+      "primevul:train:10674",
+      "primevul:train:201387",
+      "bigvul:train:49559",
+      "bigvul:train:25695",
+      "primevul:train:197591",
+      "bigvul:train:105479",
+      "bigvul:test:3523",
+      "primevul:train:2396",
+      "primevul:train:197523",
+      "primevul:train:8144",
+      "bigvul:train:138024",
+      "bigvul:train:15268",
+      "primevul:train:754",
+      "primevul:train:208439",
+      "bigvul:train:124114",
+      "bigvul:train:142046",
+      "primevul:train:4205",
+      "bigvul:train:133596"
+    ],
+    "safe_sample_ids": [
+      "primevul:train:460727",
+      "primevul:train:184433",
+      "primevul:train:355075",
+      "bigvul:train:112759",
+      "primevul:train:125670",
+      "primevul:train:317626",
+      "bigvul:train:115549",
+      "primevul:train:145369",
+      "bigvul:train:30033",
+      "primevul:train:15049"
+    ]
+  }
+}
