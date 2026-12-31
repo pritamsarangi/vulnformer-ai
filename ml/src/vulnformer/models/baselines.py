@@ -34,6 +34,21 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         help="Quick Track D smoke run in --stage val (never used for reported results).",
     )
     parser.add_argument(
+        "--tracks",
+        nargs="+",
+        default=None,
+        help=(
+            "Optional subset of validation tracks for '--stage val' "
+            "(e.g. --tracks track_a_primevul). Accepts space- or comma-separated names."
+        ),
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional output JSON path override for '--stage val' (e.g. scratch/track_a_probe.json).",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Allow overwriting an existing test output JSON in --stage test.",
@@ -67,6 +82,8 @@ def main(
             config_rel=config_rel,
             dev_run=args.dev_run,
             allow_dirty=args.allow_dirty,
+            selected_tracks=args.tracks,
+            output_path=args.output,
         )
     else:
         result = test_runner.run_test_stage(
@@ -77,6 +94,8 @@ def main(
             dev_run=args.dev_run,
             force=args.force,
             allow_dirty=args.allow_dirty,
+            selected_tracks=args.tracks,
+            output_path=args.output,
         )
 
     print(json.dumps(result, indent=2))

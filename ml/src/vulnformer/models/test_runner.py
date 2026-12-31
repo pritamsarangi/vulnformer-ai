@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import time
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping, Optional, Sequence
 
 from vulnformer.data.commits import CommitNormalizer
 from vulnformer.data.common import is_devign_project, write_json_lf
@@ -232,10 +232,16 @@ def run_test_stage(
     dev_run: bool = False,
     force: bool = False,
     allow_dirty: bool = False,
+    selected_tracks: Optional[Sequence[str]] = None,
+    output_path: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Run final one-time test and Devign evaluation using frozen validation artifacts."""
     if dev_run:
         raise ValueError("--dev-run is only supported with '--stage val', never '--stage test'.")
+    if selected_tracks:
+        raise ValueError("--tracks is only supported with '--stage val', never '--stage test'.")
+    if output_path is not None:
+        raise ValueError("--output is only supported with '--stage val', never '--stage test'.")
 
     env = protocol.capture_env_snapshot(repo_root)
     protocol.enforce_clean_git_or_allow_dirty(env, allow_dirty=allow_dirty)
@@ -256,6 +262,11 @@ def run_test_stage(
     val_frozen = json.loads(val_out_path.read_text(encoding="utf-8"))
     if val_frozen.get("dev_run"):
         raise ValueError("Cannot run '--stage test' from a '--dev-run' validation file.")
+    if val_frozen.get("partial_tracks_run"):
+        raise ValueError(
+            "Cannot run '--stage test' from a partial '--tracks' validation file; "
+            "re-run full '--stage val' across all primary tracks."
+        )
 
     actual_prov = protocol.compute_provenance_hashes(repo_root, cfg_path)
     protocol.verify_provenance_matches(val_frozen.get("provenance", {}), actual_prov)
@@ -410,6 +421,7 @@ def run_test_stage(
     output = {
         "schema_version": 1,
         "stage": "test",
+        "mandatory_floor_baselines": list(protocol.MANDATORY_FLOOR_BASELINES),
         "elapsed_seconds": round(time.perf_counter() - t_start, 3),
         "config_file": config_rel,
         "frozen_validation_file": str(cfg.get("val_output_path", "results/phase1_baselines_val.json")),
