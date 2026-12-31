@@ -56,6 +56,7 @@ ml/experiments/**/*
 !ml/experiments/**/*.csv
 bench/results/raw/
 results/raw/
+results/phase1_baselines_dev.json
 *.nsys-rep
 *.qdrep
 *.sqlite3
@@ -74,3 +75,6 @@ extension/.vscode/*
 !extension/.vscode/launch.json
 .DS_Store
 Thumbs.db
+
+# Scratch
+scratch/
