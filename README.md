@@ -449,7 +449,7 @@ After every task, before moving on:
 ## Status
 
 - [x] Phase 0: Repo initialized, CUDA verified (`PyTorch 2.14.1+cu130`, `NVIDIA RTX 3050`)
-- [ ] Phase 1: Data, leak-free splits, EDA, baselines
+- [x] Phase 1: Data, leak-free splits, EDA, baselines *(validation frozen; one-time `--stage test` deferred until Phase 2 models are frozen)*
 - [ ] Phase 2: BiLSTM vs scratch Transformer vs LoRA CodeBERT, evaluation, explainability
 - [ ] Phase 3: ONNX / FP16 / INT8 optimization study and benchmarks ⭐
 - [ ] Phase 4: Rust inference engine with parity tests
