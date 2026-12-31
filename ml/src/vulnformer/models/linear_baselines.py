@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any, Mapping, Optional, Sequence
 import warnings
 
@@ -12,7 +13,10 @@ from sklearn.linear_model import LogisticRegression
 
 from vulnformer.data.eda import tokenize_code_approx
 from vulnformer.eval.metrics import average_precision, recall_at_fpr
-from vulnformer.models.protocol import evaluate_scored_with_thresholds_and_ci
+from vulnformer.models.protocol import (
+    evaluate_scored_with_thresholds_and_ci,
+    measure_resource_usage,
+)
 
 
 def _length_features(codes: Sequence[str]) -> np.ndarray:
@@ -172,93 +176,108 @@ def tune_track_on_validation(
     cfg: Mapping[str, Any],
 ) -> dict[str, Any]:
     """Sweep TF-IDF + Logistic Regression grid strictly against PrimeVul validation."""
-    seed = int(cfg["seed"])
-    max_iter = int(cfg["tfidf_grid"].get("max_iter", 1000))
-    n_bootstrap = int(cfg.get("bootstrap_iterations", 500))
+    with measure_resource_usage(collect_gc=True) as res_tracker:
+        seed = int(cfg["seed"])
+        max_iter = int(cfg["tfidf_grid"].get("max_iter", 1000))
+        n_bootstrap = int(cfg.get("bootstrap_iterations", 500))
 
-    train_codes = [r["function_code"] for r in train_rows]
-    train_labels = [int(r["label"]) for r in train_rows]
-    val_codes = [r["function_code"] for r in val_rows]
-    val_labels = [int(r["label"]) for r in val_rows]
+        train_codes = [r["function_code"] for r in train_rows]
+        train_labels = [int(r["label"]) for r in train_rows]
+        val_codes = [r["function_code"] for r in val_rows]
+        val_labels = [int(r["label"]) for r in val_rows]
 
-    trials: list[dict[str, Any]] = []
-    best_record: Optional[dict[str, Any]] = None
-    best_pair: Optional[
-        tuple[TfidfVectorizer, LogisticRegression, list[float], dict[str, Any]]
-    ] = None
+        trials: list[dict[str, Any]] = []
+        best_record: Optional[dict[str, Any]] = None
+        best_pair: Optional[
+            tuple[TfidfVectorizer, LogisticRegression, list[float], dict[str, Any]]
+        ] = None
 
-    for vec_cfg in cfg["tfidf_grid"]["vectorizers"]:
-        vectorizer = make_vectorizer(vec_cfg)
-        X_train = vectorizer.fit_transform(train_codes)
-        X_val = vectorizer.transform(val_codes)
-        vocab_size = int(len(vectorizer.vocabulary_))
+        for vec_cfg in cfg["tfidf_grid"]["vectorizers"]:
+            t_vec0 = time.perf_counter()
+            vectorizer = make_vectorizer(vec_cfg)
+            X_train = vectorizer.fit_transform(train_codes)
+            res_tracker.sample()
+            X_val = vectorizer.transform(val_codes)
+            res_tracker.sample()
+            vec_elapsed = time.perf_counter() - t_vec0
+            vocab_size = int(len(vectorizer.vocabulary_))
 
-        for clf_cfg in cfg["tfidf_grid"]["classifiers"]:
-            c_val = float(clf_cfg["C"])
-            class_weight = clf_cfg.get("class_weight")
-            clf, diag = fit_tfidf_logreg(
-                X_train,
-                train_labels,
-                c_val=c_val,
-                class_weight=class_weight,
-                seed=seed,
-                max_iter=max_iter,
-            )
-            val_scores = [float(p) for p in clf.predict_proba(X_val)[:, 1]]
-            val_ap = average_precision(val_labels, val_scores)
-            r_fpr1 = recall_at_fpr(val_labels, val_scores, 0.01)
-            r_fpr5 = recall_at_fpr(val_labels, val_scores, 0.05)
+            for clf_cfg in cfg["tfidf_grid"]["classifiers"]:
+                t_fit0 = time.perf_counter()
+                c_val = float(clf_cfg["C"])
+                class_weight = clf_cfg.get("class_weight")
+                clf, diag = fit_tfidf_logreg(
+                    X_train,
+                    train_labels,
+                    c_val=c_val,
+                    class_weight=class_weight,
+                    seed=seed,
+                    max_iter=max_iter,
+                )
+                res_tracker.sample()
+                val_scores = [float(p) for p in clf.predict_proba(X_val)[:, 1]]
+                val_ap = average_precision(val_labels, val_scores)
+                r_fpr1 = recall_at_fpr(val_labels, val_scores, 0.01)
+                r_fpr5 = recall_at_fpr(val_labels, val_scores, 0.05)
+                clf_elapsed = round(time.perf_counter() - t_fit0, 3)
 
-            trial = {
-                "vectorizer_name": str(vec_cfg["name"]),
-                "ngram_range": [int(x) for x in vec_cfg["ngram_range"]],
-                "min_df": int(vec_cfg["min_df"]),
-                "max_features": int(vec_cfg["max_features"]),
-                "sublinear_tf": bool(vec_cfg.get("sublinear_tf", True)),
-                "vocab_size": vocab_size,
-                "C": c_val,
-                "class_weight": class_weight,
-                "val_average_precision": val_ap,
-                "val_recall_at_fpr_1pct": r_fpr1["recall"],
-                "val_recall_at_fpr_5pct": r_fpr5["recall"],
-                "fit_diagnostics": diag,
-            }
-            trials.append(trial)
+                trial = {
+                    "vectorizer_name": str(vec_cfg["name"]),
+                    "ngram_range": [int(x) for x in vec_cfg["ngram_range"]],
+                    "min_df": int(vec_cfg["min_df"]),
+                    "max_features": int(vec_cfg["max_features"]),
+                    "sublinear_tf": bool(vec_cfg.get("sublinear_tf", True)),
+                    "vocab_size": vocab_size,
+                    "C": c_val,
+                    "class_weight": class_weight,
+                    "val_average_precision": val_ap,
+                    "val_recall_at_fpr_1pct": r_fpr1["recall"],
+                    "val_recall_at_fpr_5pct": r_fpr5["recall"],
+                    "vectorize_seconds_shared": round(vec_elapsed, 3),
+                    "elapsed_seconds": clf_elapsed,
+                    "fit_diagnostics": diag,
+                }
+                trials.append(trial)
 
-            if best_record is None or val_ap > best_record["val_average_precision"]:
-                best_record = trial
-                best_pair = (vectorizer, clf, val_scores, diag)
+                if best_record is None or val_ap > best_record["val_average_precision"]:
+                    best_record = trial
+                    best_pair = (vectorizer, clf, val_scores, diag)
 
-    assert best_record is not None and best_pair is not None
-    best_vec, best_clf, best_val_scores, best_diag = best_pair
+        assert best_record is not None and best_pair is not None
+        best_vec, best_clf, best_val_scores, best_diag = best_pair
 
-    f1_thr = select_f1_optimal_threshold(val_labels, best_val_scores)
-    fpr1_thr = recall_at_fpr(val_labels, best_val_scores, 0.01)["threshold"]
-    fpr5_thr = recall_at_fpr(val_labels, best_val_scores, 0.05)["threshold"]
+        f1_thr = select_f1_optimal_threshold(val_labels, best_val_scores)
+        fpr1_thr = recall_at_fpr(val_labels, best_val_scores, 0.01)["threshold"]
+        fpr5_thr = recall_at_fpr(val_labels, best_val_scores, 0.05)["threshold"]
 
-    frozen_thresholds = {
-        "f1_optimal": f1_thr,
-        "fpr_1pct": fpr1_thr,
-        "fpr_5pct": fpr5_thr,
-    }
-    best_metrics = evaluate_scored_with_thresholds_and_ci(
-        y_true=val_labels,
-        scores=best_val_scores,
-        group_ids=val_group_ids,
-        frozen_thresholds=frozen_thresholds,
-        n_bootstrap=n_bootstrap,
-        seed=seed,
-    )
+        frozen_thresholds = {
+            "f1_optimal": f1_thr,
+            "fpr_1pct": fpr1_thr,
+            "fpr_5pct": fpr5_thr,
+        }
+        best_metrics = evaluate_scored_with_thresholds_and_ci(
+            y_true=val_labels,
+            scores=best_val_scores,
+            group_ids=val_group_ids,
+            frozen_thresholds=frozen_thresholds,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+        )
+        top_tokens = top_weighted_tokens(best_vec, best_clf, top_n=20)
+        res_tracker.sample()
 
+    resources = res_tracker.to_dict()
     return {
         "train_track": track_name,
         "train_rows": len(train_rows),
         "train_positives": sum(train_labels),
+        "elapsed_seconds": resources["elapsed_seconds"],
+        "resource_usage": resources,
         "selection_criterion": "primevul_validation_average_precision",
         "best_config": best_record,
         "best_fit_diagnostics": best_diag,
         "frozen_thresholds": frozen_thresholds,
         "validation_metrics": best_metrics,
-        "top_tokens": top_weighted_tokens(best_vec, best_clf, top_n=20),
+        "top_tokens": top_tokens,
         "all_trials": trials,
     }

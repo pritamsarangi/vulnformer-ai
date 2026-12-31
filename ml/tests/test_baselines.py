@@ -285,8 +285,101 @@ class BaselinesTests(unittest.TestCase):
 
             dev_json = json.loads((root / "results" / "phase1_baselines_dev.json").read_text(encoding="utf-8"))
             self.assertTrue(dev_json["dev_run"])
+            self.assertFalse(dev_json["partial_tracks_run"])
+            self.assertEqual(dev_json["selected_tracks"], ["track_d_dev_small"])
+            self.assertEqual(
+                dev_json["mandatory_floor_baselines"],
+                ["regex_rule.classic", "regex_rule.broad", "length_only"],
+            )
             self.assertGreaterEqual(dev_json["elapsed_seconds"], 0.0)
             self.assertIn("track_d_dev_small", dev_json["baselines"]["tfidf_logreg"])
+            self.assertIn("track_d_dev_small", dev_json["track_resources"])
+            self.assertGreaterEqual(dev_json["track_resources"]["track_d_dev_small"]["elapsed_seconds"], 0.0)
+            if dev_json.get("peak_rss_mb") is not None:
+                self.assertGreater(dev_json["peak_rss_mb"], 0.0)
+            len_d = dev_json["baselines"]["length_only"]["track_d_dev_small"]
+            tf_d = dev_json["baselines"]["tfidf_logreg"]["track_d_dev_small"]
+            self.assertGreaterEqual(len_d["elapsed_seconds"], 0.0)
+            self.assertGreaterEqual(tf_d["elapsed_seconds"], 0.0)
+            self.assertIn("peak_rss_mb", len_d["resource_usage"])
+            self.assertIn("peak_rss_mb", tf_d["resource_usage"])
+            for trial in tf_d["all_trials"]:
+                self.assertGreaterEqual(trial["elapsed_seconds"], 0.0)
+
+    def test_tracks_subset_output_override_and_partial_val_guards(self) -> None:
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = _setup_synthetic_baselines_workspace(root)
+
+            with patch.object(protocol, "capture_env_snapshot", side_effect=_clean_env_snapshot):
+                with self.assertRaisesRegex(ValueError, r"Unknown validation track"):
+                    baselines.main(
+                        ["--config", str(cfg_path), "--stage", "val", "--tracks", "nonexistent_track"],
+                        repo_root=root,
+                    )
+
+                with self.assertRaisesRegex(ValueError, r"--tracks cannot be combined with --dev-run"):
+                    baselines.main(
+                        [
+                            "--config",
+                            str(cfg_path),
+                            "--stage",
+                            "val",
+                            "--dev-run",
+                            "--tracks",
+                            "track_a_primevul",
+                        ],
+                        repo_root=root,
+                    )
+
+                with self.assertRaisesRegex(ValueError, r"--tracks is only supported with '--stage val'"):
+                    baselines.main(
+                        ["--config", str(cfg_path), "--stage", "test", "--tracks", "track_a_primevul"],
+                        repo_root=root,
+                    )
+
+                with self.assertRaisesRegex(ValueError, r"--output is only supported with '--stage val'"):
+                    baselines.main(
+                        ["--config", str(cfg_path), "--stage", "test", "--output", "scratch/out.json"],
+                        repo_root=root,
+                    )
+
+                # Track A does not need BigVul at all
+                (root / "ml" / "data" / "clean" / "bigvul_clean.parquet").unlink()
+                custom_out = root / "scratch" / "track_a_only.json"
+                rc = baselines.main(
+                    [
+                        "--config",
+                        str(cfg_path),
+                        "--stage",
+                        "val",
+                        "--tracks",
+                        "track_a_primevul",
+                        "--output",
+                        str(custom_out),
+                    ],
+                    repo_root=root,
+                )
+                self.assertEqual(rc, 0)
+                self.assertTrue(custom_out.is_file())
+                self.assertFalse((root / "results" / "phase1_baselines_val.json").exists())
+
+                probe = json.loads(custom_out.read_text(encoding="utf-8"))
+                self.assertTrue(probe["partial_tracks_run"])
+                self.assertTrue(probe["never_used_for_reported_results"])
+                self.assertEqual(probe["selected_tracks"], ["track_a_primevul"])
+                self.assertEqual(list(probe["baselines"]["length_only"].keys()), ["track_a_primevul"])
+                self.assertEqual(list(probe["baselines"]["tfidf_logreg"].keys()), ["track_a_primevul"])
+                self.assertEqual(list(probe["track_resources"].keys()), ["track_a_primevul"])
+                self.assertGreaterEqual(probe["track_resources"]["track_a_primevul"]["elapsed_seconds"], 0.0)
+
+                # Partial validation written to default val_output_path must still be refused by --stage test
+                baselines.main(
+                    ["--config", str(cfg_path), "--stage", "val", "--tracks", "track_a_primevul"],
+                    repo_root=root,
+                )
+                with self.assertRaisesRegex(ValueError, r"partial '--tracks' validation file"):
+                    baselines.main(["--config", str(cfg_path), "--stage", "test"], repo_root=root)
 
     def test_end_to_end_provenance_parity_force_track_c_and_devign_scoring(self) -> None:
         with TemporaryDirectory() as tmp:
@@ -342,6 +435,10 @@ class BaselinesTests(unittest.TestCase):
 
             test_data = json.loads((root / "results" / "phase1_baselines_test.json").read_text(encoding="utf-8"))
             self.assertEqual(test_data["provenance"], val_data["provenance"])
+            self.assertEqual(
+                test_data["mandatory_floor_baselines"],
+                ["regex_rule.classic", "regex_rule.broad", "length_only"],
+            )
             self.assertEqual(test_data["eval_sets_evaluated"]["devign_scoring"]["rows"], 16)
             self.assertEqual(test_data["eval_sets_evaluated"]["primevul_test"]["rows"], 2)
 
